@@ -13,7 +13,11 @@
 """
 from __future__ import annotations
 
+import base64
 import csv
+import gzip
+import hashlib
+import os
 import json
 import logging
 import math
@@ -402,13 +406,43 @@ def build() -> dict:
     }
 
 
+# ---------------------------------------------------------------- 암호화
+# RS_PASSWORD 환경변수가 있으면 표 데이터와 일봉 파일을 AES-256-GCM으로 암호화한다.
+# 키 = PBKDF2-SHA256(비밀번호, 사이트 고정 salt, 60만 회). 브라우저가 같은 방식으로 키를 만들어 푼다.
+ENC_SALT = base64.b64decode("veVD2yEq771MNZOhLbVyuQ==")
+ENC_ITER = 600_000
+
+
+def enc_key() -> bytes | None:
+    pw = os.environ.get("RS_PASSWORD", "")
+    if not pw:
+        if os.environ.get("RS_REQUIRE_PASSWORD") == "1":
+            raise RuntimeError("RS_PASSWORD가 비어 있어 공개 배포를 막습니다 (GitHub Secret 확인)")
+        return None
+    if len(pw) < 10:
+        raise RuntimeError("비밀번호는 10자 이상이어야 합니다")
+    return hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), ENC_SALT, ENC_ITER, 32)
+
+
+def seal(key: bytes, raw: bytes) -> bytes:
+    """gzip으로 줄인 뒤 암호화. 결과 = IV(12바이트) + 암호문 + 태그."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    iv = os.urandom(12)
+    return iv + AESGCM(key).encrypt(iv, gzip.compress(raw, 6, mtime=0), None)
+
+
 def write(charts: dict, data: dict) -> None:
     # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
     tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
     shutil.rmtree(tmpdir, ignore_errors=True)
     tmpdir.mkdir()
+    key = enc_key()
     for code, c in charts.items():
-        (tmpdir / f"{code}.json").write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
+        raw = json.dumps(c, separators=(",", ":")).encode("utf-8")
+        if key:
+            (tmpdir / f"{code}.bin").write_bytes(seal(key, raw))
+        else:
+            (tmpdir / f"{code}.json").write_bytes(raw)
     shutil.rmtree(CHART_DIR, ignore_errors=True)
     tmpdir.rename(CHART_DIR)
     log.info("일봉 파일 %d개: %s", len(charts), CHART_DIR)
@@ -417,7 +451,14 @@ def write(charts: dict, data: dict) -> None:
     tmp = OUT_JSON.with_suffix(".tmp")
     tmp.write_text(payload, encoding="utf-8")
     tmp.replace(OUT_JSON)
-    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
+    html = TEMPLATE.read_text(encoding="utf-8")
+    if key:
+        enc = {"salt": base64.b64encode(ENC_SALT).decode(), "iter": ENC_ITER,
+               "data": base64.b64encode(seal(key, payload.encode("utf-8"))).decode()}
+        html = html.replace("/*__ENC__*/null", json.dumps(enc))
+        log.info("비밀번호 암호화 적용 (표 데이터 + 일봉 %d개)", len(charts))
+    else:
+        html = html.replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
     tmp = OUT_HTML.with_suffix(".tmp")
     tmp.write_text(html, encoding="utf-8")
     tmp.replace(OUT_HTML)
@@ -438,6 +479,7 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
     try:
+        enc_key()  # 비밀번호 설정이 잘못됐으면 오래 걸리는 수집 전에 멈춘다
         charts, data = build()
         write(charts, clean(data))
     except Exception:

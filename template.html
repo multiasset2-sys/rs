@@ -116,6 +116,16 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 #pop svg{display:block;width:100%;height:auto;margin-top:6px}
 #pop svg text{font-size:11px;fill:var(--mute);font-family:inherit}
 #pop .msg{height:300px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
+#lock[hidden]{display:none}
+#lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;padding:16px}
+#lock form{width:min(340px,100%);display:flex;flex-direction:column;gap:10px}
+#lock h1{font-size:20px;margin:0 0 2px}#lock p{margin:0;color:var(--mute);font-size:13px}
+#lock input[type=password]{font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#lock input[type=password]:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#lock button{font:inherit;font-size:15px;font-weight:600;padding:10px;border:0;border-radius:6px;background:var(--navy);color:#fff;cursor:pointer}
+#lock button:disabled{opacity:.6;cursor:wait}
+#lock .err{color:var(--r);font-size:13px;min-height:18px}
+.lockbtn{font:inherit;font-size:12px;color:var(--mute);background:none;border:0;padding:0 0 0 6px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:600px){.tabs button{padding:6px 14px}.tools{width:100%}#q{flex:1 1 140px;width:auto}.c-name{width:140px;min-width:140px;max-width:140px}}
 </style>
 </head>
@@ -141,9 +151,21 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
   한국: 코스피·코스닥 보통주(우선주·스팩·ETF 제외), 네이버 증권 수정주가. 미국: Yahoo Finance 수정주가, 한글명·시총은 네이버 증권. 이 페이지는 30분마다 스스로 새로고침합니다.</p>
 </div>
 <div id="pop" hidden></div>
+<div id="lock" hidden><form autocomplete="on">
+  <h1>RS 현황</h1><p>비밀번호를 입력하세요.</p>
+  <input type="text" name="username" value="rs-dashboard" autocomplete="username" hidden>
+  <input type="password" id="pw" autocomplete="current-password" aria-label="비밀번호" required>
+  <label class="chk"><input type="checkbox" id="remember" checked>이 기기에서 기억하기</label>
+  <button type="submit" id="unlock">열기</button><div class="err" id="lockErr" role="alert"></div>
+</form></div>
 <script>
 {
-const DATA=/*__DATA__*/null;
+let DATA=/*__DATA__*/null;
+const ENC=/*__ENC__*/null;let KEY=null;
+// 비밀번호 암호화: PBKDF2-SHA256 → AES-256-GCM, 내용은 gzip. build.py의 seal()과 짝
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unseal(key,buf){const u=new Uint8Array(buf),pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
+  return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}
 const P=[['w1','1주',8],['m1','1개월',20],['m3','3개월',40],['m6','6개월',60],['m12','12개월',100]];
 const RETK=[['d1','1일',12],['w1','1주',30],['m1','1개월',85],['m3','3개월',110],['m6','6개월',140],['m12','12개월',220]];
 const BM_NAME={KOSPI:'코스피',KOSDAQ:'코스닥',SPX:'S&P500'};
@@ -260,7 +282,7 @@ const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTim
 const priceFmt=(r,v)=>isKR(r)?Math.round(v).toLocaleString()+'원':'$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function niceStep(range,n){const raw=range/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<2.25?2:f<3.5?2.5:f<7.5?5:10)*p}
 function loadChart(code){
-  if(!cache.has(code))cache.set(code,fetch('chart/'+encodeURIComponent(code)+'.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{cache.delete(code);throw e}));
+  if(!cache.has(code))cache.set(code,fetch('chart/'+encodeURIComponent(code)+(ENC?'.bin':'.json')).then(r=>{if(!r.ok)throw new Error(r.status);return ENC?r.arrayBuffer().then(b=>unseal(KEY,b)).then(JSON.parse):r.json()}).catch(e=>{cache.delete(code);throw e}));
   return cache.get(code);
 }
 function popHead(r,c){
@@ -323,11 +345,14 @@ function drawSel(i0,i1){
     box.innerHTML=`<span class="k">${dFmt(c.d[a])}</span> 종가 ${P2(c.c[a])} → <span class="k">${dFmt(c.d[b])}</span> 종가 ${P2(c.c[b])} · ${b-a}거래일 · 수익률 <b class="${cls}">${fmt(ret)}%</b> · 구간 최고 ${P2(hi)} / 최저 ${P2(lo)}`}
   g.innerHTML=h}
 
+function start(){
 if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('tb').innerHTML='<tr class="empty"><td>아직 데이터가 없습니다. build.py를 실행하면 채워집니다.</td></tr>';
 }else{
   document.getElementById('asof').textContent=`한국 ${DATA.asof.kr} · 미국 ${DATA.asof.us}`;
   document.getElementById('asof').title=`${DATA.generated} 업데이트`;
+  if(ENC){const lb=document.createElement('button');lb.type='button';lb.className='lockbtn';lb.textContent='잠그기';lb.title='이 기기에 기억된 비밀번호를 지우고 잠급니다';
+    lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
   document.getElementById('maOnly').checked=maOnly;
   prep();render();
   document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;secSel='';hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
@@ -362,6 +387,32 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
   document.querySelector('.scroll').addEventListener('scroll',()=>{if(!pinned())hidePop()},{passive:true});
   addEventListener('scroll',()=>{if(!pinned())hidePop()},{passive:true});
+}
+}
+if(!ENC)start();
+else{
+  const wrap=document.querySelector('.wrap'),lock=document.getElementById('lock'),pw=document.getElementById('pw'),err=document.getElementById('lockErr'),btn=document.getElementById('unlock');
+  wrap.hidden=true;
+  const store={get(){try{return sessionStorage.getItem('rs-key')||localStorage.getItem('rs-key')}catch(_){return null}},
+    put(v,keep){try{sessionStorage.setItem('rs-key',v);if(keep)localStorage.setItem('rs-key',v);else localStorage.removeItem('rs-key')}catch(_){}},
+    clear(){try{sessionStorage.removeItem('rs-key');localStorage.removeItem('rs-key')}catch(_){}}};
+  const open=async key=>{DATA=JSON.parse(await unseal(key,b64(ENC.data)));KEY=key;lock.hidden=true;wrap.hidden=false;start()};
+  const ask=()=>{lock.hidden=false;pw.focus()};
+  if(!window.crypto||!crypto.subtle||typeof DecompressionStream==='undefined'){lock.hidden=false;err.textContent='이 브라우저는 암호 해제를 지원하지 않습니다. 최신 Chrome·Safari·Edge에서 열어 주세요.';btn.disabled=true}
+  else{
+    const saved=store.get();
+    if(saved)crypto.subtle.importKey('raw',b64(saved),'AES-GCM',true,['decrypt']).then(open).catch(()=>{store.clear();ask()});
+    else ask();
+    lock.querySelector('form').addEventListener('submit',async e=>{
+      e.preventDefault();if(!pw.value)return;btn.disabled=true;btn.textContent='여는 중…';err.textContent='';
+      try{
+        const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.value),'PBKDF2',false,['deriveKey']);
+        const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(ENC.salt),iterations:ENC.iter},base,{name:'AES-GCM',length:256},true,['decrypt']);
+        await open(key);
+        const raw=new Uint8Array(await crypto.subtle.exportKey('raw',key));store.put(btoa(String.fromCharCode(...raw)),document.getElementById('remember').checked);
+      }catch(_){err.textContent='비밀번호가 맞지 않습니다.';pw.select();btn.disabled=false;btn.textContent='열기'}
+    });
+  }
 }
 }
 </script>

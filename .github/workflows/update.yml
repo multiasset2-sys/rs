@@ -36,13 +36,17 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: 데이터 수집·RS 계산
+        env:
+          # 저장소 Settings → Secrets and variables → Actions 의 RS_PASSWORD 로 표와 차트를 암호화한다.
+          # 비밀번호가 없으면 공개로 올리지 않고 실패한다.
+          RS_PASSWORD: ${{ secrets.RS_PASSWORD }}
+          RS_REQUIRE_PASSWORD: "1"
         run: python build.py
 
       - name: 페이지 준비
         run: |
           mkdir -p _site
           cp dashboard.html _site/index.html
-          cp data/rs_data.json _site/rs_data.json
           cp -R chart _site/chart
 
       - uses: actions/configure-pages@v5
