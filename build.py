@@ -275,6 +275,39 @@ def yahoo_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
+def index_prices() -> dict[str, pd.DataFrame]:
+    """지수 시세. Yahoo가 가끔 빈 응답을 주므로 빠진 지수만 몇 번 다시 받고, 그래도 없으면 FDR로 받는다."""
+    out: dict[str, pd.DataFrame] = {}
+    for attempt in range(4):
+        miss = [t for t in INDEX.values() if t not in out]
+        if not miss:
+            break
+        if attempt:
+            time.sleep(5 * attempt)
+            log.info("지수 다시 받기 (%d회차): %s", attempt + 1, ", ".join(miss))
+        for t in miss:
+            try:
+                d = yf.Ticker(t).history(start=HIST_START, auto_adjust=True)
+                d = ohlc(d.dropna(subset=["Close"])) if len(d) else d
+                if len(d):
+                    d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+                    out[t] = d
+            except Exception as e:
+                log.warning("지수 %s 실패: %s", t, e)
+    fdr_code = {"^KS11": "KS11", "^KQ11": "KQ11", "^GSPC": "US500"}
+    for t in [t for t in INDEX.values() if t not in out]:
+        try:
+            d = ohlc(fdr.DataReader(fdr_code[t], HIST_START).dropna(subset=["Close"]))
+            if len(d):
+                out[t] = d
+                log.info("지수 %s는 FDR로 받음", t)
+        except Exception as e:
+            log.warning("지수 %s FDR도 실패: %s", t, e)
+    if len(out) < len(INDEX):
+        raise RuntimeError("지수 데이터를 받지 못했습니다: " + ", ".join(t for t in INDEX.values() if t not in out))
+    return out
+
+
 # ---------------------------------------------------------------- 계산
 def returns(s: pd.Series) -> dict[str, float | None]:
     last = s.iloc[-1]
@@ -324,9 +357,7 @@ def build() -> dict:
     kr = kr_universe()
     us = us_universe()
 
-    idx = yahoo_prices(list(INDEX.values()))
-    if len(idx) < 3:
-        raise RuntimeError("지수 데이터를 받지 못했습니다")
+    idx = index_prices()
     bm = {k: returns(idx[v]["Close"]) for k, v in INDEX.items()}
     last_kr = idx["^KS11"].index[-1]
     last_us = idx["^GSPC"].index[-1]
