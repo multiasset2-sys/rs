@@ -42,8 +42,12 @@ h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
 .seg button{font:inherit;font-size:12px;padding:5px 10px;border:0;background:var(--bg);color:var(--mute);cursor:pointer;min-height:30px}
 .seg button[aria-pressed=true]{background:var(--head);color:var(--ink);font-weight:600}
 button:focus-visible,#q:focus-visible,th:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.scroll{overflow-x:auto;border-top:1px solid var(--line)}
-table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;min-width:1240px}
+/* 표는 화면 높이 상자 안에서 스크롤하고, 열 제목과 지수 줄은 상자 위에 붙어 있는다 */
+.scroll{overflow:auto;max-height:var(--boxh,calc(100vh - 12px));border-top:1px solid var(--line);overscroll-behavior-x:contain}
+#th{position:sticky;top:0;z-index:4}
+#th tr:last-child th{border-bottom:1px solid var(--line)}
+tr.grp td{position:sticky;top:var(--hh,0px);z-index:3}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;width:100%;min-width:1240px}
 th{font-weight:400;color:var(--mute);font-size:12px;padding:7px 5px;white-space:nowrap;background:var(--bg)}
 th.s{cursor:pointer;user-select:none}th.s:hover{color:var(--ink)}
 th .ar{font-size:9px;margin-left:2px}
@@ -52,8 +56,8 @@ th.grp.u{border-bottom:1px solid var(--line)}
 th.ret{background:var(--head)}
 td{padding:0 5px;height:30px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
 tr.us td{background:var(--usrow)}
-.c-code{color:var(--mute);font-size:12px;text-align:left;width:76px;padding-left:10px}
-.c-name{text-align:left;font-size:13.5px;width:180px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.c-code{color:var(--mute);font-size:12px;text-align:left;width:76px;min-width:76px;max-width:76px;padding-left:10px}
+.c-name{text-align:left;font-size:13.5px;width:180px;min-width:180px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .c-name a{color:inherit;text-decoration:none;cursor:pointer}
 .c-name a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .sec{text-align:left;width:104px;max-width:104px;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line);padding-left:2px}
@@ -112,7 +116,7 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 #pop svg{display:block;width:100%;height:auto;margin-top:6px}
 #pop svg text{font-size:11px;fill:var(--mute);font-family:inherit}
 #pop .msg{height:300px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
-@media(max-width:600px){.tabs button{padding:6px 14px}.tools{width:100%}#q{flex:1 1 140px;width:auto}.c-name{width:140px;max-width:140px}}
+@media(max-width:600px){.tabs button{padding:6px 14px}.tools{width:100%}#q{flex:1 1 140px;width:auto}.c-name{width:140px;min-width:140px;max-width:140px}}
 </style>
 </head>
 <body>
@@ -246,7 +250,10 @@ function secOpts(){const cnt=new Map();for(const r of groups[T().id])if(r.s)cnt.
   document.getElementById('sec').innerHTML='<option value="">업종 전체</option>'+[...cnt].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko')).map(([s,n])=>`<option value="${esc(s)}"${s===secSel?' selected':''}>${esc(s)} (${n})</option>`).join('')}
 function capSel(){const c=T().caps;if(!c.some(x=>x[0]===capMin))capMin=0;document.getElementById('cap').innerHTML=c.map(([v,l])=>`<option value="${v}"${v===capMin?' selected':''}>${l}</option>`).join('')}
 function modeBtns(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)))}
-function render(){tabs();secOpts();capSel();modeBtns();head();body()}
+const setHH=()=>{document.getElementById('t').style.setProperty('--hh',document.getElementById('th').offsetHeight+'px');
+  // 표 상자를 탭 아래 남은 화면 높이에 딱 맞춘다(너무 낮은 화면에서는 최소 420px)
+  const sc=document.querySelector('.scroll'),top=sc.getBoundingClientRect().top+scrollY;sc.style.setProperty('--boxh',Math.max(420,innerHeight-top-14)+'px')};
+function render(){tabs();secOpts();capSel();modeBtns();head();setHH();body()}
 
 /* ---------- 큰 캔들차트 팝업 ---------- */
 const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTimer=0,geo=null,drag=null;
@@ -326,6 +333,7 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;secSel='';hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
   document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;sk=sk.replace(/^(rs|sc)_/,mode==='score'?'sc_':'rs_');save();render()});
   const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m','s'].includes(k)?1:-1}shown=PAGE;save();head();body()};
+  addEventListener('resize',setHH);if(document.fonts)document.fonts.ready.then(setHH);
   const thead=document.getElementById('th');
   thead.addEventListener('click',e=>{const th=e.target.closest('th.s');if(th)sortBy(th.dataset.k)});
   thead.addEventListener('keydown',e=>{const th=e.target.closest('th.s');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th.dataset.k)}});
