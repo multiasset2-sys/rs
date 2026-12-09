@@ -17,6 +17,7 @@ import csv
 import json
 import logging
 import math
+import re
 import shutil
 import sys
 import time
@@ -275,8 +276,21 @@ def yahoo_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
+NAVER_INDEX = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
+
+
+def naver_index(t: str) -> pd.DataFrame:
+    """네이버 지수 일봉 (date|open|high|low|close|volume)."""
+    txt = requests.get(f"https://fchart.stock.naver.com/sise.nhn?symbol={NAVER_INDEX[t]}&timeframe=day&count=320&requestType=0",
+                       headers=UA, timeout=20).text
+    rows = [x.split("|") for x in re.findall(r'data="([^"]+)"', txt)]
+    d = pd.DataFrame([[float(v) for v in r[1:5]] for r in rows], columns=["Open", "High", "Low", "Close"],
+                     index=pd.to_datetime([r[0] for r in rows], format="%Y%m%d"))
+    return d[d.index >= pd.Timestamp(HIST_START)]
+
+
 def index_prices() -> dict[str, pd.DataFrame]:
-    """지수 시세. Yahoo가 가끔 빈 응답을 주므로 빠진 지수만 몇 번 다시 받고, 그래도 없으면 FDR로 받는다."""
+    """지수 시세. Yahoo가 가끔 빈 응답을 주므로 빠진 지수만 몇 번 다시 받고, 그래도 없으면 네이버(코스피·코스닥)나 FDR(S&P500)로 받는다."""
     out: dict[str, pd.DataFrame] = {}
     for attempt in range(4):
         miss = [t for t in INDEX.values() if t not in out]
@@ -294,15 +308,15 @@ def index_prices() -> dict[str, pd.DataFrame]:
                     out[t] = d
             except Exception as e:
                 log.warning("지수 %s 실패: %s", t, e)
-    fdr_code = {"^KS11": "KS11", "^KQ11": "KQ11", "^GSPC": "US500"}
     for t in [t for t in INDEX.values() if t not in out]:
         try:
-            d = ohlc(fdr.DataReader(fdr_code[t], HIST_START).dropna(subset=["Close"]))
+            d = naver_index(t) if t in NAVER_INDEX else fdr.DataReader("US500", HIST_START)
+            d = ohlc(d.dropna(subset=["Close"]))
             if len(d):
                 out[t] = d
-                log.info("지수 %s는 FDR로 받음", t)
+                log.info("지수 %s는 대체 경로로 받음", t)
         except Exception as e:
-            log.warning("지수 %s FDR도 실패: %s", t, e)
+            log.warning("지수 %s 대체 경로도 실패: %s", t, e)
     if len(out) < len(INDEX):
         raise RuntimeError("지수 데이터를 받지 못했습니다: " + ", ".join(t for t in INDEX.values() if t not in out))
     return out
