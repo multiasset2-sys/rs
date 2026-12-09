@@ -1,0 +1,11 @@
+.venv/
+.claude/
+logs/
+data/
+dashboard.html
+_site/
+__pycache__/
+*.tmp
+# 이 Mac 전용 예약 설정 (개인 경로 포함)
+com.jastock.rs-dashboard.plist
+.DS_Store

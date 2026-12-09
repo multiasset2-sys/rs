@@ -1,0 +1,72 @@
+# RS 대시보드
+
+한국(코스피·코스닥 보통주 전체), S&P500 구성종목, 미국 주요 ETF의 기간별 상대강도(RS)를 보여주는 대시보드.
+Mac의 launchd가 매일 자동으로 데이터를 받아 `dashboard.html`을 새로 만든다.
+
+실제 폴더는 `~/rs-dashboard`이고, `~/Desktop/클로드/rs-dashboard`는 그 바로가기(심볼릭 링크)다.
+macOS가 백그라운드 작업의 Desktop 폴더 접근을 막기 때문에 실제 파일은 홈 폴더에 둔다.
+
+## GitHub 자동 실행
+
+`.github/workflows/update.yml`이 GitHub 서버에서 같은 시각(화~토 07:30, 월~금 16:30 KST)에 `build.py`를 돌리고
+GitHub Pages에 올린다. Mac이 꺼져 있어도 갱신된다. 예약 시작이 10~30분 늦어질 수 있다.
+저장소의 Actions 탭 → "RS 대시보드 갱신" → Run workflow로 바로 실행할 수도 있다.
+
+## 보기
+
+`dashboard.html`을 브라우저로 연다. 열어 둔 페이지는 30분마다 스스로 새로고침한다.
+
+## 자동 갱신 시각
+
+| 시각 | 요일 | 반영 내용 |
+|---|---|---|
+| 07:30 | 화~토 | 전날 밤 미국장 마감 |
+| 16:30 | 월~금 | 당일 한국장 마감 |
+
+Mac이 꺼져 있거나 잠들어 있으면 그 시각에는 돌지 않는다. 잠자기 상태였다면 깨어난 뒤 한 번 실행된다.
+
+## 명령
+
+```bash
+# 지금 바로 갱신 (약 2분)
+./run.sh
+
+# 자동 갱신 끄기 / 다시 켜기
+launchctl unload ~/Library/LaunchAgents/com.jastock.rs-dashboard.plist
+launchctl load ~/Library/LaunchAgents/com.jastock.rs-dashboard.plist
+
+# 로그
+tail -50 logs/build.log
+```
+
+빌드가 실패하면 기존 `dashboard.html`은 그대로 남는다. 원인은 `logs/build.log`에 기록된다.
+
+## 계산 방식
+
+- 수익률: 수정주가 기준, 거래일 수로 1일·1주(5)·1개월(21)·3개월(63)·6개월(126)·12개월(252)
+- RS = (1 + 종목 수익률) ÷ (1 + 지수 수익률) − 1
+  - 코스피 종목 → 코스피, 코스닥 종목 → 코스닥, S&P500·미국 ETF → S&P500
+- 순위 점수: 같은 탭 안에서 기간별 RS를 1~99로 환산
+- 국면: 단기(1·3개월 점수 평균), 장기(6·12개월 점수 평균)
+  - 주도: 둘 다 80 이상 / 개선: 단기 70 이상, 장기 80 미만 / 약화: 장기 70 이상, 단기 50 미만 / 부진: 둘 다 30 미만 / 그 외 중립
+- 200일선: 마지막 종가가 최근 200거래일 평균보다 위면 PASS
+
+## 데이터 출처
+
+| 항목 | 출처 |
+|---|---|
+| 한국 종목 목록·시총 | 네이버 증권 |
+| 한국 주가 | FinanceDataReader (네이버 수정주가) |
+| 미국 주가·지수 | yfinance (Yahoo Finance) |
+| 미국 종목 한글명·시총 | 네이버 증권 (없으면 영문명) |
+| S&P500 구성종목 | FinanceDataReader (위키백과) |
+
+미국 ETF 목록은 `us_etfs.csv`에서 고칠 수 있다(티커, 표시 이름).
+
+## 파일
+
+- `build.py` 데이터 수집·계산, `dashboard.html` 생성
+- `template.html` 대시보드 화면 (데이터 자리만 비어 있음)
+- `run.sh` launchd가 부르는 실행 스크립트
+- `com.jastock.rs-dashboard.plist` 예약 설정 원본 (`~/Library/LaunchAgents/`에 복사해 사용)
+- `data/rs_data.json` 마지막 계산 결과

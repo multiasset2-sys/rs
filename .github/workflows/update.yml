@@ -1,0 +1,63 @@
+name: RS 대시보드 갱신
+
+on:
+  schedule:
+    # GitHub 예약 시각은 UTC. 실제 시작은 10~30분 늦어질 수 있다.
+    - cron: "30 22 * * 1-5"  # 화~토 07:30 KST: 전날 밤 미국장 마감 반영
+    - cron: "30 7 * * 1-5"   # 월~금 16:30 KST: 당일 한국장 마감 반영
+  workflow_dispatch: {}      # Actions 탭에서 수동 실행
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 데이터 수집·RS 계산
+        run: python build.py
+
+      - name: 페이지 준비
+        run: |
+          mkdir -p _site
+          cp dashboard.html _site/index.html
+          cp data/rs_data.json _site/rs_data.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # 공개 저장소는 60일간 커밋이 없으면 예약 실행이 꺼진다. 매주 월요일 오후 실행 때 작은 커밋을 남긴다.
+      - name: 예약 실행 유지
+        if: github.event_name == 'schedule' && github.event.schedule == '30 7 * * 1-5'
+        run: |
+          [ "$(date +%u)" = 1 ] || exit 0
+          date '+%Y-%m-%d %H:%M %Z' > last_update.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last_update.txt
+          git commit -m "주간 갱신 기록 $(cat last_update.txt)" && git push || true

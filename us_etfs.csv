@@ -1,0 +1,77 @@
+ticker,name
+SPY,SPDR S&P 500
+QQQ,Invesco QQQ (나스닥100)
+DIA,SPDR 다우존스
+IWM,iShares 러셀2000
+RSP,Invesco S&P500 동일가중
+VTI,Vanguard 미국 전체시장
+VUG,Vanguard 성장주
+VTV,Vanguard 가치주
+MTUM,iShares 모멘텀 팩터
+QUAL,iShares 퀄리티 팩터
+USMV,iShares 최소변동성
+XLK,기술 섹터 SPDR
+XLF,금융 섹터 SPDR
+XLE,에너지 섹터 SPDR
+XLV,헬스케어 섹터 SPDR
+XLI,산업재 섹터 SPDR
+XLY,임의소비재 섹터 SPDR
+XLP,필수소비재 섹터 SPDR
+XLU,유틸리티 섹터 SPDR
+XLB,소재 섹터 SPDR
+XLRE,부동산 섹터 SPDR
+XLC,커뮤니케이션 섹터 SPDR
+SMH,VanEck 반도체
+SOXX,iShares 반도체
+IGV,iShares 소프트웨어
+CIBR,First Trust 사이버보안
+BUG,Global X 사이버보안
+HACK,Amplify 사이버보안
+SKYY,First Trust 클라우드
+WCLD,WisdomTree 클라우드
+AIQ,Global X AI·기술
+BOTZ,Global X 로보틱스·AI
+ARKK,ARK 혁신
+ARKG,ARK 유전체
+XBI,SPDR 바이오
+IBB,iShares 바이오
+IHI,iShares 의료기기
+ITA,iShares 항공우주·방산
+XAR,SPDR 항공우주·방산
+PAVE,Global X 인프라
+GRID,First Trust 스마트그리드
+ICLN,iShares 클린에너지
+TAN,Invesco 태양광
+LIT,Global X 리튬·배터리
+URA,Global X 우라늄
+NLR,VanEck 원자력
+COPX,Global X 구리광산
+GDX,VanEck 금광
+GDXJ,VanEck 중소형 금광
+SIL,Global X 은광
+GLD,SPDR 금
+SLV,iShares 은
+USO,US 원유
+KRE,SPDR 지역은행
+KBE,SPDR 은행
+IAI,iShares 증권·브로커
+XHB,SPDR 주택건설
+ITB,iShares 주택건설
+XRT,SPDR 소매
+JETS,US Global 항공
+IYR,iShares 미국 부동산
+VNQ,Vanguard 리츠
+TLT,iShares 미국채 20년+
+IEF,iShares 미국채 7-10년
+HYG,iShares 하이일드
+LQD,iShares 투자등급 회사채
+EEM,iShares 신흥국
+EFA,iShares 선진국(미국 제외)
+EWJ,iShares 일본
+EWY,iShares 한국
+FXI,iShares 중국 대형주
+KWEB,KraneShares 중국 인터넷
+INDA,iShares 인도
+EWT,iShares 대만
+EWZ,iShares 브라질
+IBIT,iShares 비트코인
