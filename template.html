@@ -125,7 +125,7 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
   </div>
   <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="more" id="more"></div>
-  <p class="note">3개월 차트에 마우스를 올리면(휴대폰은 누르면) 6개월 일봉 차트가 크게 뜹니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
+  <p class="note">종목명이나 3개월 차트에 마우스를 올리면(휴대폰은 3개월 차트를 누르면) 6개월 일봉 차트가 크게 뜹니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
   업종: 한국은 네이버 증권 업종(WICS 기준)을 짧게 줄여 표시하고(예: 반도체와반도체장비 → 반도체, 전기제품 → 2차전지·전기제품), 마우스를 올리면 원래 이름이 보입니다. 미국은 네이버 증권 업종, ETF는 투자 테마입니다.<br>
   RS는 상장 시장 지수 대비 성과입니다. 코스피 종목은 코스피, 코스닥 종목은 코스닥, S&amp;P500 종목과 미국 ETF는 S&amp;P500과 비교합니다. 지수 대비 % = (1+종목 수익률) ÷ (1+지수 수익률) − 1, 순위 점수는 같은 탭 안에서 이 값을 1~99로 매긴 것입니다. 기간은 거래일 기준(1주 5일, 1개월 21일, 3개월 63일, 6개월 126일, 12개월 252일)입니다.<br>
   국면: 단기(1·3개월 점수 평균)와 장기(6·12개월 점수 평균)가 모두 80 이상이면 주도, 단기 70 이상·장기 80 미만이면 개선, 장기 70 이상·단기 50 미만이면 약화, 둘 다 30 미만이면 부진, 나머지는 중립입니다.<br>
@@ -311,8 +311,10 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('more').addEventListener('click',e=>{if(e.target.id==='more1')shown+=PAGE;else if(e.target.id==='moreAll')shown=1e9;else return;body()});
   window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h)){tab=h;shown=PAGE;render()}});
   const tb=document.getElementById('tb');
-  tb.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest('td.spark');if(!cell)return;clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(cell,e),90)});
-  tb.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest('td.spark');if(cell&&!cell.contains(e.relatedTarget))hidePop()});
+  // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
+  const HOVER='td.spark,td.c-name';
+  tb.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest(HOVER);if(!cell)return;if(popCode===cell.parentElement.dataset.c&&!pop.hidden){clearTimeout(popTimer);return}clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(cell,e),cell.classList.contains('spark')?90:160)});
+  tb.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest(HOVER);if(cell&&!cell.contains(e.relatedTarget))hidePop()});
   tb.addEventListener('click',e=>{
     const sb=e.target.closest('button.sb');if(sb){secSel=sb.dataset.s;shown=PAGE;secOpts();body();return}
     if(e.target.closest('a.nm'))return; // 네이버 종목 페이지는 링크 그대로 새 탭에서 열린다
