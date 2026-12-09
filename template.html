@@ -98,7 +98,12 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .more button:hover{border-color:var(--navy)}
 .note{color:var(--mute);font-size:12px;margin:6px 0 0;line-height:1.65}
 #pop{position:fixed;z-index:50;width:min(860px,calc(100vw - 24px));background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:12px 14px 8px;pointer-events:none}
-#pop.touch{pointer-events:auto}
+#pop.pin{pointer-events:auto;box-shadow:0 10px 34px rgba(0,0,0,.2)}
+#pop .x{font:inherit;font-size:16px;line-height:1;border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 4px;margin-left:8px}#pop .x:hover{color:var(--ink)}
+#pop.pin svg{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+#pop .rng{margin-top:6px;padding:5px 8px;border-radius:4px;background:var(--head);font-size:12px;color:var(--mute);min-height:26px;font-variant-numeric:tabular-nums}
+#pop .rng b{font-size:13px}#pop .rng .p{color:var(--up)}#pop .rng .n{color:var(--dn)}#pop .rng .k{color:var(--ink)}
+#pop .sel-l{font-size:13px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 #pop .ph1{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 #pop .nm{font-weight:700;font-size:13.5px}
 #pop .px{font-size:12px;margin-left:6px}
@@ -125,7 +130,7 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
   </div>
   <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="more" id="more"></div>
-  <p class="note">종목명이나 3개월 차트에 마우스를 올리면(휴대폰은 3개월 차트를 누르면) 6개월 일봉 차트가 크게 뜹니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
+  <p class="note">종목명이나 3개월 차트에 마우스를 올리면 6개월 일봉 차트가 크게 뜹니다. 3개월 차트를 누르면 큰 차트가 고정되고, 고정된 차트를 드래그하면 그 기간의 수익률(종가 기준)이 나옵니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
   업종: 한국은 네이버 증권 업종(WICS 기준)을 짧게 줄여 표시하고(예: 반도체와반도체장비 → 반도체, 전기제품 → 2차전지·전기제품), 마우스를 올리면 원래 이름이 보입니다. 미국은 네이버 증권 업종, ETF는 투자 테마입니다.<br>
   RS는 상장 시장 지수 대비 성과입니다. 코스피 종목은 코스피, 코스닥 종목은 코스닥, S&amp;P500 종목과 미국 ETF는 S&amp;P500과 비교합니다. 지수 대비 % = (1+종목 수익률) ÷ (1+지수 수익률) − 1, 순위 점수는 같은 탭 안에서 이 값을 1~99로 매긴 것입니다. 기간은 거래일 기준(1주 5일, 1개월 21일, 3개월 63일, 6개월 126일, 12개월 252일)입니다.<br>
   국면: 단기(1·3개월 점수 평균)와 장기(6·12개월 점수 평균)가 모두 80 이상이면 주도, 단기 70 이상·장기 80 미만이면 개선, 장기 70 이상·단기 50 미만이면 약화, 둘 다 30 미만이면 부진, 나머지는 중립입니다.<br>
@@ -244,7 +249,7 @@ function modeBtns(){document.querySelectorAll('.seg button').forEach(b=>b.setAtt
 function render(){tabs();secOpts();capSel();modeBtns();head();body()}
 
 /* ---------- 큰 캔들차트 팝업 ---------- */
-const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTimer=0;
+const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTimer=0,geo=null,drag=null;
 const priceFmt=(r,v)=>isKR(r)?Math.round(v).toLocaleString()+'원':'$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function niceStep(range,n){const raw=range/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<2.25?2:f<3.5?2.5:f<7.5?5:10)*p}
 function loadChart(code){
@@ -255,7 +260,7 @@ function popHead(r,c){
   const last=c?c.c[c.c.length-1]:null,prev=c&&c.c.length>1?c.c[c.c.length-2]:null;
   const col=last!=null&&prev!=null?(last>=prev?'var(--up)':'var(--dn)'):'var(--mute)';
   const scs=P.map(([k,l])=>`${l} ${r['sc_'+k]??'—'}`).join(' · ');
-  return `<div class="ph1"><div><span class="nm">${esc(r.n)}</span>${last!=null?`<span class="px" style="color:${col}">(현재가: ${esc(priceFmt(r,last))})</span>`:''}</div><span class="tf">1D · 6개월</span></div>`+
+  return `<div class="ph1"><div><span class="nm">${esc(r.n)}</span>${last!=null?`<span class="px" style="color:${col}">(현재가: ${esc(priceFmt(r,last))})</span>`:''}</div><span><span class="tf">1D · 6개월</span>${pop.classList.contains('pin')?'<button type="button" class="x" aria-label="고정된 차트 닫기" title="닫기 (Esc)">✕</button>':''}</span></div>`+
     `<div class="sub">${r.s?esc(r.s)+' · ':''}RS 점수 ${esc(scs)} · 국면 ${esc(r.ph)} · ${esc(BM_NAME[bmOf(r)])} 대비 3개월 ${r.rs_m3==null?'—':fmt(r.rs_m3)+'%'}</div>`;
 }
 function candleSvg(r,c){
@@ -274,7 +279,9 @@ function candleSvg(r,c){
     cs+=`<line x1="${xx}" x2="${xx}" y1="${y(c.h[i]).toFixed(1)}" y2="${y(c.l[i]).toFixed(1)}" stroke="${col}"/><rect x="${(x(i)-bw/2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,bot-top).toFixed(1)}" fill="${col}"/>`}
   const ly=y(c.c[n-1]).toFixed(1);
   cs+=`<line x1="${ml}" x2="${ml+pw}" y1="${ly}" y2="${ly}" stroke="var(--mute)" stroke-width=".6" opacity=".6"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.n)} 6개월 일봉 차트">${g}${cs}</svg>`;
+  geo={r,c,W,H,ml,mt,pw,ph,n,y};
+  const rng=pop.classList.contains('pin')?`<div class="rng" aria-live="polite">차트를 드래그하면 그 기간의 수익률이 나옵니다 (한 번 누르면 그날 시세)</div>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.n)} 6개월 일봉 차트">${g}${cs}<g class="selg"></g></svg>`+rng;
 }
 function place(cell,ev){
   const b=cell.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,vw=innerWidth,vh=innerHeight;
@@ -284,12 +291,30 @@ function place(cell,ev){
 }
 function showPop(cell,ev,touch){
   const code=cell.parentElement.dataset.c,r=byCode.get(code);if(!r)return;
-  popCode=code;pop.classList.toggle('touch',!!touch);pop.hidden=false;
+  popCode=code;geo=null;pop.classList.toggle('pin',!!touch);pop.hidden=false;
   pop.innerHTML=popHead(r,null)+'<div class="msg">차트 불러오는 중…</div>';place(cell,ev);
   loadChart(code).then(c=>{if(popCode!==code)return;pop.innerHTML=popHead(r,c)+candleSvg(r,c);place(cell,ev)})
     .catch(()=>{if(popCode!==code)return;pop.innerHTML=popHead(r,null)+`<div class="msg">차트 데이터를 불러오지 못했습니다.${location.protocol==='file:'?' 파일로 직접 열면 브라우저가 막으니 웹 주소에서 보세요.':''}</div>`;place(cell,ev)});
 }
-function hidePop(){clearTimeout(popTimer);popCode=null;pop.hidden=true}
+function hidePop(){clearTimeout(popTimer);popCode=null;geo=null;drag=null;pop.classList.remove('pin');pop.hidden=true}
+const pinned=()=>!pop.hidden&&pop.classList.contains('pin');
+// 고정된 차트에서 드래그한 구간의 수익률
+const dFmt=v=>{const d=String(v).padStart(6,'0');return `${d.slice(0,2)}.${d.slice(2,4)}.${d.slice(4,6)}`};
+function barAt(e,svg){const b=svg.getBoundingClientRect(),vx=(e.clientX-b.left)*geo.W/b.width;return Math.max(0,Math.min(geo.n-1,Math.floor((vx-geo.ml)/(geo.pw/geo.n))))}
+function drawSel(i0,i1){
+  const {r,c,ml,mt,pw,ph,n,y}=geo,a=Math.min(i0,i1),b=Math.max(i0,i1),bw=pw/n,x=i=>ml+(i+.5)*bw,g=pop.querySelector('.selg'),box=pop.querySelector('.rng');if(!g||!box)return;
+  const P2=v=>esc(priceFmt(r,v));
+  let h=`<rect x="${(ml+a*bw).toFixed(1)}" y="${mt}" width="${((b-a+1)*bw).toFixed(1)}" height="${ph}" fill="var(--blue)" opacity=".09"/>`;
+  if(a===b){const chg=a>0?(c.c[a]/c.c[a-1]-1)*100:null;
+    h+=`<line x1="${x(a).toFixed(1)}" x2="${x(a).toFixed(1)}" y1="${mt}" y2="${mt+ph}" stroke="var(--blue)" stroke-width=".8"/>`;
+    box.innerHTML=`<span class="k">${dFmt(c.d[a])}</span> · 시 ${P2(c.o[a])} · 고 ${P2(c.h[a])} · 저 ${P2(c.l[a])} · 종 <span class="k">${P2(c.c[a])}</span>`+(chg==null?'':` · 전일 대비 <b class="${chg>=0?'p':'n'}">${fmt(chg)}%</b>`)}
+  else{const ret=(c.c[b]/c.c[a]-1)*100,col=ret>=0?'var(--up)':'var(--dn)',cls=ret>=0?'p':'n';
+    const hi=Math.max(...c.h.slice(a,b+1)),lo=Math.min(...c.l.slice(a,b+1)),xa=x(a),xb=x(b),ya=y(c.c[a]),yb=y(c.c[b]);
+    h+=`<line x1="${xa.toFixed(1)}" y1="${ya.toFixed(1)}" x2="${xb.toFixed(1)}" y2="${yb.toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 3"/>`+
+      `<circle cx="${xa.toFixed(1)}" cy="${ya.toFixed(1)}" r="3.5" fill="var(--bg)" stroke="${col}" stroke-width="1.6"/><circle cx="${xb.toFixed(1)}" cy="${yb.toFixed(1)}" r="3.5" fill="${col}"/>`+
+      `<text class="sel-l" x="${((xa+xb)/2).toFixed(1)}" y="${mt+16}" text-anchor="middle" style="fill:${col}">${fmt(ret)}%</text>`;
+    box.innerHTML=`<span class="k">${dFmt(c.d[a])}</span> 종가 ${P2(c.c[a])} → <span class="k">${dFmt(c.d[b])}</span> 종가 ${P2(c.c[b])} · ${b-a}거래일 · 수익률 <b class="${cls}">${fmt(ret)}%</b> · 구간 최고 ${P2(hi)} / 최저 ${P2(lo)}`}
+  g.innerHTML=h}
 
 if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('tb').innerHTML='<tr class="empty"><td>아직 데이터가 없습니다. build.py를 실행하면 채워집니다.</td></tr>';
@@ -313,16 +338,22 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   const tb=document.getElementById('tb');
   // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
   const HOVER='td.spark,td.c-name';
-  tb.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest(HOVER);if(!cell)return;if(popCode===cell.parentElement.dataset.c&&!pop.hidden){clearTimeout(popTimer);return}clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(cell,e),cell.classList.contains('spark')?90:160)});
-  tb.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest(HOVER);if(cell&&!cell.contains(e.relatedTarget))hidePop()});
+  tb.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||pinned())return;const cell=e.target.closest(HOVER);if(!cell)return;if(popCode===cell.parentElement.dataset.c&&!pop.hidden){clearTimeout(popTimer);return}clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(cell,e),cell.classList.contains('spark')?90:160)});
+  tb.addEventListener('pointerout',e=>{if(e.pointerType==='touch'||pinned())return;const cell=e.target.closest(HOVER);if(cell&&!cell.contains(e.relatedTarget))hidePop()});
   tb.addEventListener('click',e=>{
     const sb=e.target.closest('button.sb');if(sb){secSel=sb.dataset.s;shown=PAGE;secOpts();body();return}
     if(e.target.closest('a.nm'))return; // 네이버 종목 페이지는 링크 그대로 새 탭에서 열린다
-    const cell=e.target.closest('td.spark');if(!cell)return;e.stopPropagation();if(popCode===cell.parentElement.dataset.c&&!pop.hidden)hidePop();else showPop(cell,null,true)});
+    const cell=e.target.closest('td.spark');if(!cell)return;e.stopPropagation();clearTimeout(popTimer);
+    if(pinned()&&popCode===cell.parentElement.dataset.c)hidePop();else showPop(cell,null,true)});
+  pop.addEventListener('click',e=>{if(e.target.closest('.x'))hidePop()});
+  pop.addEventListener('pointerdown',e=>{if(!pinned()||!geo)return;const svg=e.target.closest('svg');if(!svg)return;e.preventDefault();
+    drag={i0:barAt(e,svg),svg};try{svg.setPointerCapture(e.pointerId)}catch(_){}drawSel(drag.i0,drag.i0)});
+  pop.addEventListener('pointermove',e=>{if(drag&&geo)drawSel(drag.i0,barAt(e,drag.svg))});
+  const endDrag=()=>{drag=null};pop.addEventListener('pointerup',endDrag);pop.addEventListener('pointercancel',endDrag);
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))hidePop()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
-  document.querySelector('.scroll').addEventListener('scroll',hidePop,{passive:true});
-  addEventListener('scroll',()=>{if(!pop.classList.contains('touch'))hidePop()},{passive:true});
+  document.querySelector('.scroll').addEventListener('scroll',()=>{if(!pinned())hidePop()},{passive:true});
+  addEventListener('scroll',()=>{if(!pinned())hidePop()},{passive:true});
 }
 }
 </script>
