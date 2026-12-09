@@ -71,7 +71,62 @@ def to_num(s) -> float | None:
         return None
 
 
+# 네이버 업종(WICS 기반) 이름 → 화면 표시명. 없으면 원래 이름을 그대로 쓴다.
+KR_SECTOR_SHORT = {
+    "반도체와반도체장비": "반도체", "디스플레이장비및부품": "디스플레이장비", "디스플레이패널": "디스플레이패널",
+    "전자장비와기기": "전자부품", "핸드셋": "휴대폰부품", "컴퓨터와주변기기": "컴퓨터·주변기기", "통신장비": "통신장비",
+    "전자제품": "전자제품", "사무용전자제품": "사무기기", "가정용기기와용품": "가전",
+    "전기제품": "2차전지·전기제품", "전기장비": "전력기기·전선",
+    "제약": "제약", "생물공학": "바이오", "생명과학도구및서비스": "바이오서비스·장비", "건강관리장비와용품": "의료기기",
+    "건강관리업체및서비스": "헬스케어서비스", "건강관리기술": "의료IT",
+    "IT서비스": "IT서비스", "소프트웨어": "소프트웨어", "양방향미디어와서비스": "인터넷플랫폼", "게임엔터테인먼트": "게임",
+    "방송과엔터테인먼트": "방송·엔터", "광고": "광고", "출판": "출판", "교육서비스": "교육",
+    "자동차": "자동차", "자동차부품": "자동차부품", "조선": "조선", "우주항공과국방": "방산·우주", "기계": "기계",
+    "건설": "건설", "건축자재": "건축자재", "건축제품": "건축제품", "에너지장비및서비스": "에너지장비",
+    "화학": "화학", "철강": "철강", "비철금속": "비철금속", "석유와가스": "정유·가스", "포장재": "포장재", "종이와목재": "제지·목재",
+    "전기유틸리티": "전력", "가스유틸리티": "가스", "복합유틸리티": "유틸리티",
+    "은행": "은행", "증권": "증권", "손해보험": "손해보험", "생명보험": "생명보험", "카드": "카드",
+    "창업투자": "창투사", "기타금융": "기타금융", "부동산": "부동산", "복합기업": "지주사",
+    "화장품": "화장품", "식품": "음식료", "음료": "음료", "담배": "담배", "섬유,의류,신발,호화품": "의류·패션",
+    "호텔,레스토랑,레저": "호텔·레저", "레저용장비와제품": "레저용품", "가정용품": "생활용품", "가구": "가구", "문구류": "문구",
+    "백화점과일반상점": "백화점·유통", "식품과기본식료품소매": "식품유통", "인터넷과카탈로그소매": "이커머스",
+    "전문소매": "전문소매", "판매업체": "도매", "무역회사와판매업체": "상사",
+    "항공사": "항공", "해운사": "해운", "항공화물운송과물류": "물류", "도로와철도운송": "육상운송", "운송인프라": "운송인프라",
+    "무선통신서비스": "통신", "다각화된통신서비스": "통신", "상업서비스와공급품": "상업서비스", "다각화된소비자서비스": "소비자서비스",
+}
+
+
+# 네이버 미국 업종 중 긴 이름 → 화면 표시명
+US_SECTOR_SHORT = {
+    "의료 장비, 물품 및 유통": "의료기기·유통", "첨단 의료 장비 및 기술": "의료기기", "전화 및 소형 장치": "스마트폰·기기",
+    "오일, 가스 탐사 및 생산": "원유·가스 개발", "금융, 상품 시장 운영 및 서비스 제공": "거래소·금융데이터",
+    "호텔, 모텔 및 크루즈 라인": "호텔·크루즈", "투자 관리 및 펀드 운영": "자산운용", "투자 은행 및 중개 서비스": "투자은행·증권",
+    "IT 서비스 및 컨설팅": "IT서비스", "항공우주 및 방위": "방산·우주", "산업용 기계 및 장비": "산업기계",
+    "전기 부품 및 장비": "전기장비", "반도체 장비 및 테스트": "반도체장비", "전력 유틸리티": "전력",
+    "Multi-Sector Holdings": "복합지주",
+}
+
+
+def kr_sectors() -> dict[str, str]:
+    """종목코드 → 네이버 업종명."""
+    groups = requests.get("https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100", headers=UA, timeout=20).json()["groups"]
+
+    def members(g):
+        try:
+            items = naver_pages(f"https://m.stock.naver.com/api/stocks/industry/{g['no']}?page={{page}}&pageSize={{size}}")
+        except Exception as e:
+            log.warning("업종 %s 실패: %s", g["name"], e)
+            return []
+        return [(s["itemCode"], g["name"]) for s in items]
+
+    with ThreadPoolExecutor(8) as ex:
+        out = dict(x for part in ex.map(members, groups) for x in part)
+    log.info("한국 업종 %d개 그룹, %d종목", len(groups), len(out))
+    return out
+
+
 def kr_universe() -> list[dict]:
+    sectors = kr_sectors()
     rows = []
     for mkt in ("KOSPI", "KOSDAQ"):
         items = naver_pages(
@@ -81,17 +136,19 @@ def kr_universe() -> list[dict]:
             code, name = s.get("itemCode", ""), s.get("stockName", "")
             if s.get("stockEndType") != "stock":
                 continue  # ETF·ETN 제외
-            if not code.endswith("0") or "스팩" in name:
-                continue  # 우선주·스팩 제외
-            rows.append({"c": code, "n": name, "m": mkt, "cap": to_num(s.get("marketValue"))})  # 억원
+            if not code.endswith("0") or "스팩" in name or "X클래스" in name:
+                continue  # 우선주·스팩·펀드형 클래스 제외
+            full = sectors.get(code, "기타")
+            rows.append({"c": code, "n": name, "m": mkt, "cap": to_num(s.get("marketValue")),  # 억원
+                         "s": KR_SECTOR_SHORT.get(full, full), "sf": full, "nv": code})
     # 장중에는 페이지를 넘기는 사이 시총 순위가 바뀌어 같은 종목이 두 번 올 수 있다
     rows = list({r["c"]: r for r in rows}.values())
     log.info("한국 종목 %d개", len(rows))
     return rows
 
 
-def naver_us_names() -> dict[str, tuple[str, float | None]]:
-    """심볼 → (한글명, 시총[USD])."""
+def naver_us_names() -> dict[str, tuple[str, float | None, str]]:
+    """심볼 → (한글명, 시총[USD], 네이버 reutersCode)."""
     out = {}
     for ex in ("NASDAQ", "NYSE", "AMEX"):
         try:
@@ -106,26 +163,65 @@ def naver_us_names() -> dict[str, tuple[str, float | None]]:
             if not sym:
                 continue
             cap = to_num(s.get("marketValue"))
-            out[sym] = (s.get("stockName") or "", cap * 1000 if cap else None)  # 천 USD → USD
+            out[sym] = (s.get("stockName") or "", cap * 1000 if cap else None, s.get("reutersCode") or sym)  # 천 USD → USD
     log.info("네이버 미국 종목명 %d개", len(out))
     return out
+
+
+def naver_us_basic(candidates: list[str]) -> dict | None:
+    """네이버 해외주식 기본정보. 후보 코드(NVDA.O, SPY 등)를 차례로 시도한다."""
+    for code in candidates:
+        try:
+            r = requests.get(f"https://api.stock.naver.com/stock/{code}/basic", headers=UA, timeout=15)
+            if r.status_code == 200:
+                return r.json()
+        except Exception:
+            pass
+    return None
 
 
 def us_universe() -> list[dict]:
     names = naver_us_names()
     sp = fdr.StockListing("S&P500")
     rows = []
-    for sym, eng in zip(sp["Symbol"], sp["Name"]):
+    for sym, eng, ind in zip(sp["Symbol"], sp["Name"], sp["Industry"]):
         sym = str(sym).upper()
         sym = CLASS_SHARES.get(sym, sym)
-        kname, cap = names.get(sym) or names.get(sym.replace(".", "-")) or names.get(sym.replace(".", "")) or ("", None)
-        rows.append({"c": sym, "n": kname or eng, "m": "S&P500", "cap": cap, "y": sym.replace(".", "-")})
+        kname, cap, rc = names.get(sym) or names.get(sym.replace(".", "-")) or names.get(sym.replace(".", "")) or ("", None, "")
+        rows.append({"c": sym, "n": kname or eng, "m": "S&P500", "cap": cap, "y": sym.replace(".", "-"),
+                     "rc": rc, "gics": str(ind or "")})
     with open(ROOT / "us_etfs.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             sym = r["ticker"].strip().upper()
-            _, cap = names.get(sym, ("", None))
-            rows.append({"c": sym, "n": r["name"].strip(), "m": "US ETF", "cap": cap, "y": sym})
-    log.info("미국 종목 %d개 (S&P500 %d + ETF %d)", len(rows), len(sp), len(rows) - len(sp))
+            _, cap, rc = names.get(sym, ("", None, ""))
+            theme = r["theme"].strip()
+            rows.append({"c": sym, "n": r["name"].strip(), "m": "US ETF", "cap": cap, "y": sym, "rc": rc,
+                         "s": theme, "sf": theme})
+
+    # 네이버 업종(한글)과 종목 페이지 주소
+    def meta(r):
+        cands = [c for c in dict.fromkeys([r["rc"], r["c"], r["c"] + ".O", r["c"] + ".K", r["c"].replace(".", "")]) if c]
+        return naver_us_basic(cands)
+
+    with ThreadPoolExecutor(8) as ex:
+        infos = list(ex.map(meta, rows))
+    got = 0
+    for r, info in zip(rows, infos):
+        if info:
+            got += 1
+            kind = "etf" if info.get("stockEndType") == "etf" else "stock"
+            r["nv"] = f"{kind}/{info.get('reutersCode') or r['c']}"
+            if r["m"] == "S&P500":
+                kor = ((info.get("industryCodeType") or {}).get("industryGroupKor") or "").strip()
+                r["sf"] = kor or r["gics"]
+                r["s"] = US_SECTOR_SHORT.get(r["sf"], r["sf"])
+        else:
+            r["nv"] = ""
+            r.setdefault("sf", r.get("gics", ""))
+            r.setdefault("s", US_SECTOR_SHORT.get(r["sf"], r["sf"]))
+        r.pop("rc", None)
+        r.pop("gics", None)
+    log.info("미국 종목 %d개 (S&P500 %d + ETF %d), 네이버 정보 %d개", len(rows), len(sp), len(rows) - len(sp), got)
     return rows
 
 
@@ -249,7 +345,8 @@ def build() -> dict:
             continue
         m = metrics(prices["Close"])
         charts[r["c"]] = chart_json(prices, r["m"])
-        rows.append({"c": r["c"], "n": r["n"], "m": r["m"], "cap": r["cap"] or 0, "capS": fmt_cap(r["cap"], r["m"]), **m})
+        rows.append({"c": r["c"], "n": r["n"], "m": r["m"], "s": r.get("s", ""), "sf": r.get("sf", ""), "nv": r.get("nv", ""),
+                     "cap": r["cap"] or 0, "capS": fmt_cap(r["cap"], r["m"]), **m})
     log.info("최종 %d개 종목 (오래된 시세 %d개 제외), %.0f초", len(rows), stale, time.time() - t0)
 
     return charts, {

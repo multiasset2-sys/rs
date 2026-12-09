@@ -43,7 +43,7 @@ h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .seg button[aria-pressed=true]{background:var(--head);color:var(--ink);font-weight:500}
 button:focus-visible,#q:focus-visible,th:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .scroll{overflow-x:auto;border-top:1px solid var(--line)}
-table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;min-width:1380px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;min-width:1400px}
 th{font-weight:400;color:var(--mute);font-size:15px;padding:9px 6px;white-space:nowrap;background:var(--bg)}
 th.s{cursor:pointer;user-select:none}th.s:hover{color:var(--ink)}
 th .ar{font-size:11px;margin-left:3px}
@@ -53,15 +53,22 @@ th.ret{background:var(--head)}
 td{padding:0 6px;height:38px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
 tr.us td{background:var(--usrow)}
 .c-code{color:var(--mute);font-size:14px;text-align:left;width:86px;padding-left:10px}
-.c-name{text-align:left;font-size:16px;border-right:1px solid var(--line);width:230px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.c-name{text-align:left;font-size:16px;width:210px;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.c-name a{color:inherit;text-decoration:none;cursor:pointer}
+.c-name a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.sec{text-align:left;width:118px;max-width:118px;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line);padding-left:4px}
+.sec button{font:inherit;font-size:13px;color:light-dark(#4a5260,#b6bdc9);background:var(--head);border:1px solid var(--line);border-radius:4px;padding:1px 7px;cursor:pointer;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.sec button:hover{border-color:var(--navy);color:var(--ink)}
+th.sec{border-right:1px solid var(--line)}
+#sec{max-width:170px}
 th.c-code,th.c-name{text-align:left}
 .sticky1{position:sticky;left:0;z-index:2;background:var(--bg)}
 .sticky2{position:sticky;left:86px;z-index:2;background:var(--bg)}
 tr.us .sticky1,tr.us .sticky2{background:var(--usrow)}
-.cat{text-align:center;font-weight:700;font-size:14px;width:84px}
+.cat{text-align:center;font-weight:700;font-size:14px;width:76px}
 .cat.kr{color:var(--kr)}.cat.us{color:var(--us)}
-.capc{width:84px;font-size:15px}
-.spark{width:120px;padding:0 6px;cursor:zoom-in}.spark svg{display:block;width:108px;height:26px}
+.capc{width:78px;font-size:15px}
+.spark{width:104px;padding:0 4px;cursor:zoom-in}.spark svg{display:block;width:96px;height:26px}
 .spark:hover{background:var(--head)!important}
 .rs{text-align:center;font-weight:500;width:58px;font-size:16px;color:light-dark(#18331f,#e7f5ec)}
 .rs.neg{color:var(--r)}.rs.na{color:var(--mute);font-weight:400}
@@ -73,12 +80,12 @@ th.rs{color:var(--mute);font-weight:400;font-size:15px}
 .badge.flat{color:var(--mute);background:var(--head)}
 .badge.weak{color:var(--amber);background:color-mix(in srgb,var(--amber) 13%,transparent)}
 .badge.down{color:var(--r);background:color-mix(in srgb,var(--r) 12%,transparent)}
-.rt{position:relative;width:72px;padding:0 4px 0 0;font-size:16px}
+.rt{position:relative;width:66px;padding:0 4px 0 0;font-size:16px}
 .rt i{position:absolute;right:2px;top:3px;bottom:3px;border-radius:2px}
 .rt i.p{background:color-mix(in srgb,var(--g) 30%,transparent)}
 .rt i.n{background:color-mix(in srgb,var(--r) 28%,transparent)}
 .rt span{position:relative}.rt.neg span{color:var(--r)}
-.ma{text-align:center;font-weight:700;letter-spacing:.03em;width:78px}
+.ma{text-align:center;font-weight:700;letter-spacing:.03em;width:72px}
 .ma.pass{color:var(--pass);background:color-mix(in srgb,var(--g) 7%,transparent)}.ma.fail{color:var(--r)}.ma.na{color:var(--mute);font-weight:400}
 tr.grp td{height:60px;background:var(--bg);text-align:left;border-bottom:1px solid var(--line)}
 tr.grp td:first-child{border-left:5px solid var(--navy);padding-left:16px}
@@ -110,6 +117,7 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:14px;font-size:17px}
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="tools">
       <div class="seg" role="group" aria-label="RS 표시 방식"><button type="button" data-m="score" aria-pressed="true">순위 점수</button><button type="button" data-m="pct" aria-pressed="false">지수 대비 %</button></div>
+      <select id="sec" aria-label="업종"></select>
       <select id="cap" aria-label="시가총액 하한"></select>
       <label class="chk"><input type="checkbox" id="maOnly">200일선 위만</label>
       <input id="q" type="search" placeholder="종목명·코드 검색" aria-label="종목 검색">
@@ -117,7 +125,8 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:14px;font-size:17px}
   </div>
   <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="more" id="more"></div>
-  <p class="note">3개월 차트에 마우스를 올리면(휴대폰은 누르면) 6개월 일봉 차트가 크게 뜹니다.<br>
+  <p class="note">3개월 차트에 마우스를 올리면(휴대폰은 누르면) 6개월 일봉 차트가 크게 뜹니다. 종목명을 누르면 네이버 증권 종목 페이지가 팝업 창으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
+  업종: 한국은 네이버 증권 업종(WICS 기준)을 짧게 줄여 표시하고(예: 반도체와반도체장비 → 반도체, 전기제품 → 2차전지·전기제품), 마우스를 올리면 원래 이름이 보입니다. 미국은 네이버 증권 업종, ETF는 투자 테마입니다.<br>
   RS는 상장 시장 지수 대비 성과입니다. 코스피 종목은 코스피, 코스닥 종목은 코스닥, S&amp;P500 종목과 미국 ETF는 S&amp;P500과 비교합니다. 지수 대비 % = (1+종목 수익률) ÷ (1+지수 수익률) − 1, 순위 점수는 같은 탭 안에서 이 값을 1~99로 매긴 것입니다. 기간은 거래일 기준(1주 5일, 1개월 21일, 3개월 63일, 6개월 126일, 12개월 252일)입니다.<br>
   국면: 단기(1·3개월 점수 평균)와 장기(6·12개월 점수 평균)가 모두 80 이상이면 주도, 단기 70 이상·장기 80 미만이면 개선, 장기 70 이상·단기 50 미만이면 약화, 둘 다 30 미만이면 부진, 나머지는 중립입니다.<br>
   한국: 코스피·코스닥 보통주(우선주·스팩·ETF 제외), 네이버 증권 수정주가. 미국: Yahoo Finance 수정주가, 한글명·시총은 네이버 증권. 이 페이지는 30분마다 스스로 새로고침합니다.</p>
@@ -137,11 +146,12 @@ const TABS=[
  {id:'usetf',name:'미국 ETF',f:r=>r.m==='US ETF',bms:['SPX'],caps:USCAP}];
 const isKR=r=>r.m==='KOSPI'||r.m==='KOSDAQ';
 const bmOf=r=>r.m==='KOSPI'?'KOSPI':r.m==='KOSDAQ'?'KOSDAQ':'SPX';
+const naverUrl=r=>!r.nv?'https://search.naver.com/search.naver?query='+encodeURIComponent(r.n+' 주가'):isKR(r)?'https://finance.naver.com/item/main.naver?code='+encodeURIComponent(r.nv):'https://stock.naver.com/worldstock/'+r.nv.split('/').map(encodeURIComponent).join('/');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const PHR={'주도':5,'개선':4,'중립':3,'약화':2,'부진':1};
 const PAGE=100;
 const st={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
-let tab='kr',sk='sc_m3',dir=-1,q='',mode='score',shown=PAGE,capMin=0,maOnly=false;
+let tab='kr',sk='sc_m3',dir=-1,q='',mode='score',shown=PAGE,capMin=0,maOnly=false,secSel='';
 try{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h))tab=h}catch(_){}
 try{const s=JSON.parse(st.get('rs-view2')||'{}');if(s.sk){sk=s.sk;dir=s.dir}if(s.mode)mode=s.mode;maOnly=!!s.maOnly}catch(_){}
 const save=()=>st.set('rs-view2',JSON.stringify({sk,dir,mode,maOnly}));
@@ -191,8 +201,8 @@ const T=()=>TABS.find(t=>t.id===tab);
 function head(){
   const ar=k=>k===sk?`<span class="ar">${dir<0?'▼':'▲'}</span>`:'';
   const th=(k,l,c)=>`<th class="s ${c}" data-k="${k}" tabindex="0" aria-sort="${k===sk?(dir<0?'descending':'ascending'):'none'}">${l}${ar(k)}</th>`;
-  const g=`<tr><th class="sticky1"></th><th class="sticky2 c-name"></th><th></th><th></th><th></th><th colspan="5" class="grp u">RS</th><th></th><th colspan="6" class="grp u ret">수익률 (%)</th><th></th></tr>`;
-  const r=th('c','코드','c-code sticky1')+th('n','종목명','c-name sticky2')+th('m','구분','cat')+th('cap','시가총액','capc')+`<th class="spark">3개월</th>`+
+  const g=`<tr><th class="sticky1"></th><th class="sticky2 c-name"></th><th class="sec"></th><th></th><th></th><th></th><th colspan="5" class="grp u">RS</th><th></th><th colspan="6" class="grp u ret">수익률 (%)</th><th></th></tr>`;
+  const r=th('c','코드','c-code sticky1')+th('n','종목명','c-name sticky2')+th('s','업종','sec')+th('m','구분','cat')+th('cap','시가총액','capc')+`<th class="spark">3개월</th>`+
     P.map(([k,l])=>th((mode==='score'?'sc_':'rs_')+k,l,'rs')).join('')+th('ph','국면','ph')+RETK.map(([k,l])=>th(k,l,'ret')).join('')+th('gap','200일선','ma');
   document.getElementById('th').innerHTML=g+'<tr>'+r+'</tr>';
 }
@@ -203,31 +213,35 @@ function body(){
   const t=T(),all=groups[t.id];
   const total=all.length,pass=all.filter(r=>r.ma===1).length;
   let list=all;
+  if(secSel)list=list.filter(r=>r.s===secSel);
   if(capMin)list=list.filter(r=>r.cap>=capMin);
   if(maOnly)list=list.filter(r=>r.ma===1);
-  if(q){const s=q.toLowerCase();list=list.filter(r=>r.n.toLowerCase().includes(s)||r.c.toLowerCase().includes(s))}
+  if(q){const s=q.toLowerCase();list=list.filter(r=>r.n.toLowerCase().includes(s)||r.c.toLowerCase().includes(s)||(r.s||'').toLowerCase().includes(s)||(r.sf||'').toLowerCase().includes(s))}
   const key=sk.replace(/^(rs|sc)_/,mode==='score'?'sc_':'rs_');
   const val=r=>key==='ph'?PHR[r.ph]:r[key];
   list=[...list].sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     const c=typeof x==='string'?x.localeCompare(y,'ko'):x-y;return c*dir||((b.rs_m3??-1e9)-(a.rs_m3??-1e9))});
   const page=list.slice(0,shown);
-  const grp=`<tr class="grp"><td colspan="17"><b>${esc(t.name)}</b><span class="n">${total.toLocaleString()}종${list.length!==total?` 중 ${list.length.toLocaleString()}종`:''}</span><span class="bm" title="기준 지수 수익률(%)">${esc(bmLine(t))}</span></td><td class="cnt" title="200일선 위 / 전체">${pass}/${total}</td></tr>`;
+  const grp=`<tr class="grp"><td colspan="18"><b>${esc(t.name)}</b><span class="n">${total.toLocaleString()}종${list.length!==total?` 중 ${list.length.toLocaleString()}종`:''}</span><span class="bm" title="기준 지수 수익률(%)">${esc(bmLine(t))}</span></td><td class="cnt" title="200일선 위 / 전체">${pass}/${total}</td></tr>`;
   const html=page.map(r=>{
     const us=!isKR(r);
     const ma=r.ma==null?'<td class="ma na">—</td>':`<td class="ma ${r.ma?'pass':'fail'}" title="200일선 대비 ${r.gap>0?'+':''}${r.gap}%">${r.ma?'PASS':'FAIL'}</td>`;
-    return `<tr class="${us?'us':''}" data-c="${esc(r.c)}"><td class="c-code sticky1">${esc(r.c)}</td><td class="c-name sticky2" title="${esc(r.n)}">${esc(r.n)}</td>`+
+    return `<tr class="${us?'us':''}" data-c="${esc(r.c)}"><td class="c-code sticky1">${esc(r.c)}</td><td class="c-name sticky2" title="${esc(r.n)} · 네이버 증권 열기"><a href="${esc(naverUrl(r))}" target="naverStock" rel="noopener" class="nm">${esc(r.n)}</a></td>`+
+    `<td class="sec">${r.s?`<button type="button" class="sb" data-s="${esc(r.s)}" title="${esc(r.sf||r.s)} · 이 업종만 보기">${esc(r.s)}</button>`:''}</td>`+
     `<td class="cat ${us?'us':'kr'}">${esc(r.m)}</td><td class="capc">${esc(r.capS)}</td><td class="spark">${spark(r)}</td>`+
     P.map(([k,,c])=>rsCell(r,k,c)).join('')+
     `<td class="ph"><span class="badge ${phCls(r.ph)}">${esc(r.ph)}</span></td>`+
     RETK.map(([k,,c])=>retCell(r[k],c)).join('')+ma+'</tr>'}).join('');
-  document.getElementById('tb').innerHTML=grp+(html||`<tr class="empty"><td colspan="18">조건에 맞는 종목이 없습니다.</td></tr>`);
+  document.getElementById('tb').innerHTML=grp+(html||`<tr class="empty"><td colspan="19">조건에 맞는 종목이 없습니다.</td></tr>`);
   const m=document.getElementById('more');
   m.innerHTML=list.length>shown?`<span>${shown.toLocaleString()} / ${list.length.toLocaleString()}</span><button type="button" id="more1">100개 더 보기</button><button type="button" id="moreAll">모두 보기</button>`:'';
 }
 function tabs(){document.getElementById('tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" data-t="${t.id}" aria-selected="${t.id===tab}">${t.name}</button>`).join('')}
+function secOpts(){const cnt=new Map();for(const r of groups[T().id])if(r.s)cnt.set(r.s,(cnt.get(r.s)||0)+1);if(secSel&&!cnt.has(secSel))secSel='';
+  document.getElementById('sec').innerHTML='<option value="">업종 전체</option>'+[...cnt].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko')).map(([s,n])=>`<option value="${esc(s)}"${s===secSel?' selected':''}>${esc(s)} (${n})</option>`).join('')}
 function capSel(){const c=T().caps;if(!c.some(x=>x[0]===capMin))capMin=0;document.getElementById('cap').innerHTML=c.map(([v,l])=>`<option value="${v}"${v===capMin?' selected':''}>${l}</option>`).join('')}
 function modeBtns(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)))}
-function render(){tabs();capSel();modeBtns();head();body()}
+function render(){tabs();secOpts();capSel();modeBtns();head();body()}
 
 /* ---------- 큰 캔들차트 팝업 ---------- */
 const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTimer=0;
@@ -242,7 +256,7 @@ function popHead(r,c){
   const col=last!=null&&prev!=null?(last>=prev?'var(--up)':'var(--dn)'):'var(--mute)';
   const scs=P.map(([k,l])=>`${l} ${r['sc_'+k]??'—'}`).join(' · ');
   return `<div class="ph1"><div><span class="nm">${esc(r.n)}</span>${last!=null?`<span class="px" style="color:${col}">(현재가: ${esc(priceFmt(r,last))})</span>`:''}</div><span class="tf">1D · 6개월</span></div>`+
-    `<div class="sub">RS 점수 ${esc(scs)} · 국면 ${esc(r.ph)} · ${esc(BM_NAME[bmOf(r)])} 대비 3개월 ${r.rs_m3==null?'—':fmt(r.rs_m3)+'%'}</div>`;
+    `<div class="sub">${r.s?esc(r.s)+' · ':''}RS 점수 ${esc(scs)} · 국면 ${esc(r.ph)} · ${esc(BM_NAME[bmOf(r)])} 대비 3개월 ${r.rs_m3==null?'—':fmt(r.rs_m3)+'%'}</div>`;
 }
 function candleSvg(r,c){
   const W=Math.round(pop.clientWidth-32),H=360,ml=8,mr=isKR(r)?86:70,mt=10,mb=24,pw=W-ml-mr,ph=H-mt-mb,n=c.c.length;
@@ -284,21 +298,27 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('asof').title=`${DATA.generated} 업데이트`;
   document.getElementById('maOnly').checked=maOnly;
   prep();render();
-  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
+  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;secSel='';hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
   document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;sk=sk.replace(/^(rs|sc)_/,mode==='score'?'sc_':'rs_');save();render()});
-  const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m'].includes(k)?1:-1}shown=PAGE;save();head();body()};
+  const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m','s'].includes(k)?1:-1}shown=PAGE;save();head();body()};
   const thead=document.getElementById('th');
   thead.addEventListener('click',e=>{const th=e.target.closest('th.s');if(th)sortBy(th.dataset.k)});
   thead.addEventListener('keydown',e=>{const th=e.target.closest('th.s');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th.dataset.k)}});
   document.getElementById('q').addEventListener('input',e=>{q=e.target.value.trim();shown=PAGE;body()});
   document.getElementById('cap').addEventListener('change',e=>{capMin=+e.target.value;shown=PAGE;body()});
+  document.getElementById('sec').addEventListener('change',e=>{secSel=e.target.value;shown=PAGE;body()});
   document.getElementById('maOnly').addEventListener('change',e=>{maOnly=e.target.checked;shown=PAGE;save();body()});
   document.getElementById('more').addEventListener('click',e=>{if(e.target.id==='more1')shown+=PAGE;else if(e.target.id==='moreAll')shown=1e9;else return;body()});
   window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h)){tab=h;shown=PAGE;render()}});
   const tb=document.getElementById('tb');
   tb.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest('td.spark');if(!cell)return;clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(cell,e),90)});
   tb.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const cell=e.target.closest('td.spark');if(cell&&!cell.contains(e.relatedTarget))hidePop()});
-  tb.addEventListener('click',e=>{const cell=e.target.closest('td.spark');if(!cell)return;e.stopPropagation();if(popCode===cell.parentElement.dataset.c&&!pop.hidden)hidePop();else showPop(cell,null,true)});
+  tb.addEventListener('click',e=>{
+    const sb=e.target.closest('button.sb');if(sb){secSel=sb.dataset.s;shown=PAGE;secOpts();body();return}
+    const a=e.target.closest('a.nm');if(a){const w=Math.min(1240,screen.availWidth-40),h=Math.min(920,screen.availHeight-60);
+      const win=window.open(a.href,'naverStock',`popup=yes,width=${w},height=${h},left=${Math.round((screen.availWidth-w)/2)},top=${Math.round((screen.availHeight-h)/2)}`);
+      if(win){e.preventDefault();try{win.focus()}catch(_){}}return}
+    const cell=e.target.closest('td.spark');if(!cell)return;e.stopPropagation();if(popCode===cell.parentElement.dataset.c&&!pop.hidden)hidePop();else showPop(cell,null,true)});
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))hidePop()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
   document.querySelector('.scroll').addEventListener('scroll',hidePop,{passive:true});
