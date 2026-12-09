@@ -17,6 +17,7 @@ import csv
 import json
 import logging
 import math
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -31,6 +32,7 @@ import yfinance as yf
 ROOT = Path(__file__).resolve().parent
 OUT_HTML = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data" / "rs_data.json"
+CHART_DIR = ROOT / "chart"
 TEMPLATE = ROOT / "template.html"
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -38,6 +40,7 @@ UA = {"User-Agent": "Mozilla/5.0"}
 PERIODS = {"d1": 1, "w1": 5, "m1": 21, "m3": 63, "m6": 126, "m12": 252}
 HIST_START = (date.today() - timedelta(days=430)).isoformat()  # 252거래일 + 여유
 SPARK_N = 63  # 3개월 스파크라인 점 수
+CHART_N = 126  # 큰 차트: 6개월 일봉
 INDEX = {"KOSPI": "^KS11", "KOSDAQ": "^KQ11", "SPX": "^GSPC"}
 # 구성종목 목록에 점 없이 들어오는 클래스 주식
 CLASS_SHARES = {"BRKB": "BRK.B", "BFB": "BF.B"}
@@ -125,13 +128,13 @@ def us_universe() -> list[dict]:
 
 
 # ---------------------------------------------------------------- 주가
-def kr_prices(codes: list[str]) -> dict[str, pd.Series]:
+def kr_prices(codes: list[str]) -> dict[str, pd.DataFrame]:
     def one(code):
         for attempt in range(3):
             try:
                 d = fdr.DataReader(code, HIST_START)
                 if len(d):
-                    return code, d["Close"].astype(float)
+                    return code, ohlc(d)
                 return code, None
             except Exception:
                 time.sleep(1 + attempt)
@@ -148,18 +151,28 @@ def kr_prices(codes: list[str]) -> dict[str, pd.Series]:
     return out
 
 
-def yahoo_prices(tickers: list[str]) -> dict[str, pd.Series]:
+def ohlc(d: pd.DataFrame) -> pd.DataFrame:
+    """Open/High/Low/Close만 남기고, 종가 없는 날을 빼고, 0·빈 값은 종가로 채운다."""
+    d = d[["Open", "High", "Low", "Close"]].astype(float)
+    d = d[d["Close"] > 0]
+    for k in ("Open", "High", "Low"):
+        d[k] = d[k].where(d[k] > 0, d["Close"])
+    return d
+
+
+def yahoo_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
     out = {}
     for i in range(0, len(tickers), 200):
         chunk = tickers[i : i + 200]
-        df = yf.download(chunk, start=HIST_START, auto_adjust=True, progress=False, threads=True)["Close"]
-        if isinstance(df, pd.Series):
-            df = df.to_frame(chunk[0])
+        df = yf.download(chunk, start=HIST_START, auto_adjust=True, progress=False, threads=True)
         for t in chunk:
-            if t in df:
-                s = df[t].dropna()
-                if len(s):
-                    out[t] = s.astype(float)
+            try:
+                sub = df.xs(t, level=1, axis=1) if isinstance(df.columns, pd.MultiIndex) else df
+            except KeyError:
+                continue
+            sub = ohlc(sub.dropna(subset=["Close"]))
+            if len(sub):
+                out[t] = sub
     log.info("Yahoo 주가 %d/%d 종목 수신", len(out), len(tickers))
     return out
 
@@ -188,6 +201,14 @@ def metrics(s: pd.Series) -> dict:
     return r
 
 
+def chart_json(d: pd.DataFrame, market: str) -> dict:
+    """큰 차트용 최근 CHART_N거래일 일봉. 날짜는 YYMMDD 정수."""
+    d = d.iloc[-CHART_N:]
+    nd = 0 if market in ("KOSPI", "KOSDAQ") else 2
+    r = lambda col: [round(float(v), nd) if nd else int(round(v)) for v in d[col]]
+    return {"d": [int(x.strftime("%y%m%d")) for x in d.index], "o": r("Open"), "h": r("High"), "l": r("Low"), "c": r("Close")}
+
+
 def fmt_cap(cap: float | None, market: str) -> str:
     if not cap:
         return ""
@@ -208,7 +229,7 @@ def build() -> dict:
     idx = yahoo_prices(list(INDEX.values()))
     if len(idx) < 3:
         raise RuntimeError("지수 데이터를 받지 못했습니다")
-    bm = {k: returns(idx[v]) for k, v in INDEX.items()}
+    bm = {k: returns(idx[v]["Close"]) for k, v in INDEX.items()}
     last_kr = idx["^KS11"].index[-1]
     last_us = idx["^GSPC"].index[-1]
 
@@ -217,18 +238,19 @@ def build() -> dict:
     if len(krp) < len(kr) * 0.8 or len(usp) < len(us) * 0.8:
         raise RuntimeError(f"주가 수신이 너무 적습니다 (한국 {len(krp)}/{len(kr)}, 미국 {len(usp)}/{len(us)})")
 
-    rows, stale = [], 0
+    rows, charts, stale = [], {}, 0
     for r, prices, ref in [(r, krp.get(r["c"]), last_kr) for r in kr] + [(r, usp.get(r["y"]), last_us) for r in us]:
         if prices is None or len(prices) < 22:
             continue
         if (ref - prices.index[-1]).days > 7:  # 거래정지 등
             stale += 1
             continue
-        m = metrics(prices)
+        m = metrics(prices["Close"])
+        charts[r["c"]] = chart_json(prices, r["m"])
         rows.append({"c": r["c"], "n": r["n"], "m": r["m"], "cap": r["cap"] or 0, "capS": fmt_cap(r["cap"], r["m"]), **m})
     log.info("최종 %d개 종목 (오래된 시세 %d개 제외), %.0f초", len(rows), stale, time.time() - t0)
 
-    return {
+    return charts, {
         "asof": {"kr": last_kr.strftime("%m/%d"), "us": last_us.strftime("%m/%d")},
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "bm": bm,
@@ -236,7 +258,16 @@ def build() -> dict:
     }
 
 
-def write(data: dict) -> None:
+def write(charts: dict, data: dict) -> None:
+    # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
+    tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    tmpdir.mkdir()
+    for code, c in charts.items():
+        (tmpdir / f"{code}.json").write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
+    shutil.rmtree(CHART_DIR, ignore_errors=True)
+    tmpdir.rename(CHART_DIR)
+    log.info("일봉 파일 %d개: %s", len(charts), CHART_DIR)
     OUT_JSON.parent.mkdir(exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     tmp = OUT_JSON.with_suffix(".tmp")
@@ -263,7 +294,8 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
     try:
-        write(clean(build()))
+        charts, data = build()
+        write(charts, clean(data))
     except Exception:
         log.exception("빌드 실패 — 기존 dashboard.html은 그대로 둡니다")
         sys.exit(1)

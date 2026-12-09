@@ -43,6 +43,7 @@ jobs:
           mkdir -p _site
           cp dashboard.html _site/index.html
           cp data/rs_data.json _site/rs_data.json
+          cp -R chart _site/chart
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
