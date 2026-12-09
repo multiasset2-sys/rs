@@ -84,6 +84,8 @@ def kr_universe() -> list[dict]:
             if not code.endswith("0") or "스팩" in name:
                 continue  # 우선주·스팩 제외
             rows.append({"c": code, "n": name, "m": mkt, "cap": to_num(s.get("marketValue"))})  # 억원
+    # 장중에는 페이지를 넘기는 사이 시총 순위가 바뀌어 같은 종목이 두 번 올 수 있다
+    rows = list({r["c"]: r for r in rows}.values())
     log.info("한국 종목 %d개", len(rows))
     return rows
 
