@@ -125,6 +125,28 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 #lock button:disabled{opacity:.6;cursor:wait}
 #lock .err{color:var(--r);font-size:13px;min-height:18px}
 .lockbtn{font:inherit;font-size:12px;color:var(--mute);background:none;border:0;padding:0 0 0 6px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* 업종 지도: 장기(가로) × 단기(세로) RS 점수, 50이 기준선 */
+.map{border:1px solid var(--line);border-radius:6px;padding:10px 12px 8px;margin-bottom:14px;position:relative}
+.map[hidden]{display:none}
+.map-h{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.map-h b{font-size:14px}.map-sub{color:var(--mute);font-size:12px}
+.map-tg{margin-left:auto;font:inherit;font-size:12px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:4px;padding:2px 9px;cursor:pointer}
+.map-tg:hover{color:var(--ink);border-color:var(--navy)}
+#mapSvg{display:block;width:100%;margin-top:6px;user-select:none;-webkit-user-select:none}
+#mapSvg text{font-family:inherit}
+#mapSvg .ax{font-size:10.5px;fill:var(--mute)}
+#mapSvg .qn{font-size:13px;font-weight:700}
+.md{cursor:pointer;transition:opacity .15s}
+.md text{font-size:11px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.md.dim{opacity:.12}
+.md.sel text{font-size:12.5px;font-weight:700}
+.md:hover circle{stroke:var(--ink)}
+#mapSvg .tr text{font-size:10px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.map-info{font-size:12px;color:var(--mute);min-height:20px;margin-top:4px;line-height:1.6}
+.map-info b{color:var(--ink)}
+.map-info button{font:inherit;font-size:12px;color:var(--blue);background:none;border:0;padding:0;margin-left:6px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.map-tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 9px;font-size:12px;z-index:5;white-space:nowrap;line-height:1.5}
+.map-tip b{font-size:13px}
 @media(max-width:600px){.tabs button{padding:6px 14px}.tools{width:100%}#q{flex:1 1 140px;width:auto}.c-name{width:140px;min-width:140px;max-width:140px}}
 </style>
 </head>
@@ -141,6 +163,11 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
       <input id="q" type="search" placeholder="종목명·코드 검색" aria-label="종목 검색">
     </div>
   </div>
+  <section class="map" id="map" aria-label="업종 4사분면 지도" hidden>
+    <div class="map-h"><b>업종 지도</b><span class="map-sub" id="mapSub"></span><button type="button" class="map-tg" id="mapTg" aria-expanded="true">접기</button></div>
+    <div id="mapBody"><svg id="mapSvg" role="img" aria-label="업종별 장기·단기 RS 점수 지도"></svg><div class="map-info" id="mapInfo"></div></div>
+    <div class="map-tip" id="mapTip" hidden></div>
+  </section>
   <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
   <div class="more" id="more"></div>
   <p class="note">종목명이나 3개월 차트에 마우스를 올리면 6개월 일봉 차트가 크게 뜹니다. 3개월 차트를 누르면 큰 차트가 고정되고, 고정된 차트를 드래그하면 그 기간의 수익률(종가 기준)이 나옵니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
@@ -274,8 +301,98 @@ function capSel(){const c=T().caps;if(!c.some(x=>x[0]===capMin))capMin=0;documen
 function modeBtns(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)))}
 const setHH=()=>{document.getElementById('t').style.setProperty('--hh',document.getElementById('th').offsetHeight+'px');
   // 표 상자를 탭 아래 남은 화면 높이에 딱 맞춘다(너무 낮은 화면에서는 최소 420px)
-  const sc=document.querySelector('.scroll'),top=sc.getBoundingClientRect().top+scrollY;sc.style.setProperty('--boxh',Math.max(420,innerHeight-top-14)+'px')};
-function render(){tabs();secOpts();capSel();modeBtns();head();setHH();body()}
+  const sc=document.querySelector('.scroll'),top=sc.getBoundingClientRect().top+scrollY,mp=document.getElementById('map');
+  // 지도가 펼쳐져 있으면 표 상자는 화면 높이(페이지를 내리면 표가 화면을 채운다)
+  sc.style.setProperty('--boxh',Math.max(420,(!mp.hidden&&st.get('rs-map')!=='0'?innerHeight-16:innerHeight-top-14))+'px')};
+// ---------------------------------------------------------------- 업종 지도
+const QN=['주도','개선','약화','부진'],QC=['var(--blue)','var(--g)','var(--amber)','var(--r)'];
+const quad=(x,y)=>y>=50?(x>=50?0:1):(x>=50?2:3);
+let mapSel=null,mapGeo=null;
+function drawMap(){
+  const M=DATA.sec&&DATA.sec[tab],box=document.getElementById('map');
+  if(!M||!M.g){box.hidden=true;return}
+  box.hidden=false;
+  const open=st.get('rs-map')!=='0',tg=document.getElementById('mapTg');
+  tg.textContent=open?'접기':'펼치기';tg.setAttribute('aria-expanded',open);document.getElementById('mapBody').hidden=!open;
+  const minN=tab==='usetf'?1:3;
+  document.getElementById('mapSub').textContent=`가로 장기(6·12개월) · 세로 단기(1·3개월) RS 점수의 업종 평균, 50이 기준 · ${minN>1?minN+'종목 이상 업종 · ':''}${M.d[M.d.length-1]} 기준`;
+  if(!open){document.getElementById('mapTip').hidden=true;return}
+  const G=Object.entries(M.g).filter(([,g])=>g.n>=minN&&g.p[g.p.length-1]).map(([name,g])=>({name,n:g.n,p:g.p,c:g.p[g.p.length-1]}));
+  if(mapSel&&!G.some(g=>g.name===mapSel))mapSel=null;
+  const svg=document.getElementById('mapSvg'),W=Math.max(300,Math.round(svg.parentNode.clientWidth)),H=W<640?330:410;
+  const ml=36,mr=14,mt=12,mb=30,pw=W-ml-mr,ph=H-mt-mb;
+  // 범위는 지금 위치 기준, 업종을 고르면 그 업종의 지난 위치까지 들어오게
+  let dx=8,dy=8;for(const g of G)for(const q of (g.name===mapSel?g.p:[g.c]))if(q){dx=Math.max(dx,Math.abs(q[0]-50));dy=Math.max(dy,Math.abs(q[1]-50))}
+  dx=Math.min(50,dx*1.12+1);dy=Math.min(50,dy*1.12+1);
+  const X=v=>ml+(v-(50-dx))/(2*dx)*pw,Y=v=>mt+(50+dy-v)/(2*dy)*ph;
+  mapGeo={X,Y};
+  let h=`<defs>${QC.map((c,i)=>`<marker id="arw${i}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:${c}"/></marker>`).join('')}</defs>`;
+  // 사분면 바탕과 이름
+  const cx=X(50),cy=Y(50),R=[[cx,mt,ml+pw-cx,cy-mt],[ml,mt,cx-ml,cy-mt],[cx,cy,ml+pw-cx,mt+ph-cy],[ml,cy,cx-ml,mt+ph-cy]];
+  R.forEach(([x,y,w,hh],i)=>{h+=`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,hh)}" style="fill:color-mix(in srgb,${QC[i]} 6%,transparent)"/>`});
+  h+=`<text class="qn" x="${ml+pw-8}" y="${mt+17}" text-anchor="end" style="fill:${QC[0]}">주도</text><text class="qn" x="${ml+8}" y="${mt+17}" style="fill:${QC[1]}">개선</text>`+
+     `<text class="qn" x="${ml+pw-8}" y="${mt+ph-8}" text-anchor="end" style="fill:${QC[2]}">약화</text><text class="qn" x="${ml+8}" y="${mt+ph-8}" style="fill:${QC[3]}">부진</text>`;
+  // 눈금
+  const tick=(lo,hi)=>{const st_=hi-lo>40?20:hi-lo>16?10:5,o=[];for(let v=Math.ceil(lo/st_)*st_;v<=hi;v+=st_)o.push(v);return o};
+  for(const v of tick(50-dx,50+dx)){const x=X(v).toFixed(1);h+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${mt+ph}" stroke="var(--line)" ${v===50?'stroke-width="1.2"':'stroke-dasharray="2 3"'}/><text class="ax" x="${x}" y="${mt+ph+13}" text-anchor="middle">${v}</text>`}
+  for(const v of tick(50-dy,50+dy)){const y=Y(v).toFixed(1);h+=`<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" stroke="var(--line)" ${v===50?'stroke-width="1.2"':'stroke-dasharray="2 3"'}/><text class="ax" x="${ml-5}" y="${+y+3.5}" text-anchor="end">${v}</text>`}
+  h+=`<text class="ax" x="${ml+pw}" y="${H-3}" text-anchor="end">장기 →</text><text class="ax" transform="translate(9 ${mt+ph/2}) rotate(-90)" text-anchor="middle">단기 →</text>`;
+  // 점 크기는 종목 수, 이름표는 큰 업종부터 겹치지 않는 자리에
+  const rad=g=>Math.max(3.5,Math.min(11,2.5+Math.sqrt(g.n)*.9));
+  const placed=[],lab=new Map();
+  const hit=(a)=>a.x<ml||a.x+a.w>ml+pw||a.y<mt||a.y+a.h>mt+ph||placed.some(b=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h);
+  for(const g of G){const x=X(g.c[0]),y=Y(g.c[1]),r=rad(g);placed.push({x:x-r,y:y-r,w:2*r,h:2*r})}
+  const order=[...G].sort((a,b)=>(b.name===mapSel)-(a.name===mapSel)||b.n-a.n);
+  for(const g of order){
+    const x=X(g.c[0]),y=Y(g.c[1]),r=rad(g),w=[...g.name].length*(g.name===mapSel?12.5:11)+2,hh=13;
+    let cand=[[x+r+3,y-hh/2,'start'],[x-r-3-w,y-hh/2,'end'],[x-w/2,y-r-hh-1,'middle'],[x-w/2,y+r+1,'middle']];
+    if(g.name===mapSel){const pv=g.p.slice(0,-1).filter(Boolean).pop();if(pv){const ddx=X(pv[0])-x,ddy=Y(pv[1])-y;
+      // 화살표가 들어오는 쪽을 피해 이름을 단다
+      cand=Math.abs(ddx)>=Math.abs(ddy)?(ddx>0?[cand[1],cand[2],cand[3]]:[cand[0],cand[2],cand[3]]):(ddy>0?[cand[2],cand[0],cand[1]]:[cand[3],cand[0],cand[1]])}}
+    for(const [lx,ly,anc] of cand){
+      const a={x:lx,y:ly,w,h:hh};if(g.name!==mapSel&&hit(a))continue;placed.push(a);
+      lab.set(g.name,{x:anc==='start'?lx:anc==='end'?lx+w:lx+w/2,y:ly+hh-2.5,anc});break}
+  }
+  const sel=G.find(g=>g.name===mapSel);
+  let dots='';
+  for(const g of [...G].sort((a,b)=>b.n-a.n)){
+    const x=X(g.c[0]).toFixed(1),y=Y(g.c[1]).toFixed(1),q=quad(g.c[0],g.c[1]),L=lab.get(g.name);
+    dots+=`<g class="md${mapSel?(g.name===mapSel?' sel':' dim'):''}" data-s="${esc(g.name)}"><circle cx="${x}" cy="${y}" r="${rad(g).toFixed(1)}" style="fill:${QC[q]};fill-opacity:.8" stroke="var(--bg)" stroke-width="1.2"/>`+
+      (L?`<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" text-anchor="${L.anc}">${esc(g.name)}</text>`:'')+`</g>`;
+  }
+  // 선택한 업종의 최근 1달 화살표(1주 간격)
+  let trail='';
+  if(sel){
+    const pts=sel.p.map((q,i)=>q&&{x:X(q[0]),y:Y(q[1]),d:M.d[i]}).filter(Boolean),q=quad(sel.c[0],sel.c[1]),col=QC[q],r=rad(sel);
+    if(pts.length>1){
+      const last=pts[pts.length-1],prev=pts[pts.length-2],len=Math.hypot(last.x-prev.x,last.y-prev.y)||1,k=Math.max(0,(len-r-2)/len);
+      const end={x:prev.x+(last.x-prev.x)*k,y:prev.y+(last.y-prev.y)*k};
+      const path=pts.slice(0,-1).map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).concat(`${end.x.toFixed(1)},${end.y.toFixed(1)}`).join(' ');
+      trail=`<g class="tr"><polyline points="${path}" fill="none" style="stroke:${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arw${q})"/>`+
+        pts.slice(0,-1).map((p,i)=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i===0?3.5:2.6}" style="fill:var(--bg);stroke:${col}" stroke-width="1.5"/><text x="${p.x.toFixed(1)}" y="${(p.y-6).toFixed(1)}" text-anchor="middle">${esc(p.d)}</text>`).join('')+`</g>`;
+    }
+  }
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+  svg.innerHTML=h+(sel?dots.replace(/(<g class="md sel"[\s\S]*?<\/g>)/,'')+trail+(dots.match(/<g class="md sel"[\s\S]*?<\/g>/)||[''])[0]:dots);
+  // 아래 설명
+  const info=document.getElementById('mapInfo');
+  if(sel){
+    const f=sel.p.find(Boolean),fi=sel.p.indexOf(f),fq=quad(f[0],f[1]),nq=quad(sel.c[0],sel.c[1]);
+    info.innerHTML=`<b>${esc(sel.name)}</b> ${sel.n}종목 · ${esc(M.d[fi])} <span style="color:${QC[fq]}">${QN[fq]}</span> (장기 ${Math.round(f[0])} · 단기 ${Math.round(f[1])}) → ${esc(M.d[M.d.length-1])} <b style="color:${QC[nq]}">${QN[nq]}</b> (장기 ${Math.round(sel.c[0])} · 단기 ${Math.round(sel.c[1])})<button type="button" id="mapFilter">표에서 이 업종만 보기</button>`;
+  }else info.textContent=`점을 누르면 최근 1달(1주 간격) 움직임이 화살표로 보입니다. 점 크기는 종목 수, 색은 지금 있는 사분면입니다.`;
+}
+function mapTip(e){
+  const tip=document.getElementById('mapTip'),gEl=e.target.closest&&e.target.closest('.md');
+  if(!gEl){tip.hidden=true;return}
+  const M=DATA.sec[tab],g=M.g[gEl.dataset.s];if(!g){tip.hidden=true;return}
+  const c=g.p[g.p.length-1],f=g.p.find(Boolean),q=quad(c[0],c[1]);
+  tip.innerHTML=`<b>${esc(gEl.dataset.s)}</b> · ${g.n}종목 · <span style="color:${QC[q]}">${QN[q]}</span><br>장기 ${Math.round(c[0])} · 단기 ${Math.round(c[1])}<span style="color:var(--mute)"> (1달 전 ${Math.round(f[0])} · ${Math.round(f[1])})</span>`;
+  tip.hidden=false;
+  const box=document.getElementById('map').getBoundingClientRect();let x=e.clientX-box.left+14,y=e.clientY-box.top+14;
+  if(x+tip.offsetWidth>box.width-6)x=e.clientX-box.left-tip.offsetWidth-14;
+  tip.style.left=x+'px';tip.style.top=y+'px';
+}
+function render(){tabs();secOpts();capSel();modeBtns();drawMap();head();setHH();body()}
 
 /* ---------- 큰 캔들차트 팝업 ---------- */
 const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTimer=0,geo=null,drag=null;
@@ -357,10 +474,16 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
     lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
   document.getElementById('maOnly').checked=maOnly;
   prep();render();
-  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;secSel='';hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
+  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;secSel='';mapSel=null;hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
   document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;sk=sk.replace(/^(rs|sc)_/,mode==='score'?'sc_':'rs_');save();render()});
   const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m','s'].includes(k)?1:-1}shown=PAGE;save();head();body()};
-  addEventListener('resize',setHH);if(document.fonts)document.fonts.ready.then(setHH);
+  let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawMap();setHH()},120)});if(document.fonts)document.fonts.ready.then(()=>{drawMap();setHH()});
+  const mapSvg=document.getElementById('mapSvg');
+  mapSvg.addEventListener('click',e=>{const g=e.target.closest('.md');mapSel=g&&g.dataset.s!==mapSel?g.dataset.s:null;drawMap();mapTip(e)});
+  mapSvg.addEventListener('pointermove',mapTip);mapSvg.addEventListener('pointerleave',()=>{document.getElementById('mapTip').hidden=true});
+  document.getElementById('mapTg').addEventListener('click',()=>{st.set('rs-map',st.get('rs-map')==='0'?'1':'0');drawMap();setHH()});
+  document.getElementById('mapInfo').addEventListener('click',e=>{if(e.target.id!=='mapFilter'||!mapSel)return;secSel=mapSel;shown=PAGE;secOpts();body();
+    document.querySelector('.scroll').scrollIntoView({behavior:'smooth',block:'start'})});
   const thead=document.getElementById('th');
   thead.addEventListener('click',e=>{const th=e.target.closest('th.s');if(th)sortBy(th.dataset.k)});
   thead.addEventListener('keydown',e=>{const th=e.target.closest('th.s');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th.dataset.k)}});

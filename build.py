@@ -30,6 +30,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import FinanceDataReader as fdr
+import numpy as np
 import pandas as pd
 import requests
 import yfinance as yf
@@ -385,6 +386,57 @@ def fmt_cap(cap: float | None, market: str) -> str:
     return f"$ {b:,.1f} B" if b < 10 else f"$ {b:,.0f} B"
 
 
+# ---------------------------------------------------------------- 업종 지도
+# 표의 국면과 같은 기준: 단기 = 1·3개월 RS 점수 평균, 장기 = 6·12개월 RS 점수 평균.
+# 점수는 같은 탭 안에서 지수 대비 수익률을 1~99로 매긴 것(화면 계산과 같음). 업종 값은 소속 종목 점수의 평균.
+# 최근 1달 움직임을 보려고 20·15·10·5·0 거래일 전 시점마다 같은 계산을 한다.
+MAP_LAGS = [20, 15, 10, 5, 0]
+MAP_PERIODS = [("m1", 21), ("m3", 63), ("m6", 126), ("m12", 252)]
+
+
+def _ret_at(c: np.ndarray, lag: int, n: int) -> float | None:
+    i, j = len(c) - 1 - lag, len(c) - 1 - lag - n
+    return c[i] / c[j] - 1 if j >= 0 and c[j] > 0 else None
+
+
+def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
+    """members: (업종명, 종목 종가, 기준 지수 종가). 반환 {"d": 시점 날짜, "g": {업종: {"n": 종목 수, "p": [[장기, 단기], ...]}}}"""
+    if not members:
+        return {}
+    data = [(sec, c[c > 0].to_numpy(float), b.to_numpy(float)) for sec, c, b in members]
+    ref = members[0][2]
+    out_pts: dict[str, list] = {}
+    for lag in MAP_LAGS:
+        sc = {}
+        for k, n in MAP_PERIODS:
+            vals = []
+            for i, (_, c, b) in enumerate(data):
+                r, br = _ret_at(c, lag, n), _ret_at(b, lag, n)
+                if r is not None and br is not None:
+                    vals.append((((1 + r) / (1 + br)) - 1, i))
+            vals.sort()
+            m = len(vals)
+            sc[k] = {i: (99 if m < 2 else round(1 + 98 * rank / (m - 1))) for rank, (_, i) in enumerate(vals)}
+
+        def avg(a, b):
+            return (a + b) / 2 if a is not None and b is not None else (a if a is not None else b)
+
+        acc: dict[str, list] = {}
+        for i, (sec, _, _) in enumerate(data):
+            s_ = avg(sc["m1"].get(i), sc["m3"].get(i))
+            l_ = avg(sc["m6"].get(i), sc["m12"].get(i))
+            if s_ is not None and l_ is not None:
+                acc.setdefault(sec, []).append((l_, s_))
+        for sec, v in acc.items():
+            out_pts.setdefault(sec, {})[lag] = [round(sum(x for x, _ in v) / len(v), 1), round(sum(y for _, y in v) / len(v), 1)]
+    count: dict[str, int] = {}
+    for sec, _, _ in data:
+        count[sec] = count.get(sec, 0) + 1
+    groups = {sec: {"n": count[sec], "p": [pts.get(l) for l in MAP_LAGS]} for sec, pts in out_pts.items() if 0 in pts}
+    dates = [ref.index[-1 - l].strftime("%m/%d") if len(ref) > l else "" for l in MAP_LAGS]
+    return {"d": dates, "g": groups}
+
+
 SITE_URL = os.environ.get("RS_SITE_URL", "https://multiasset2-sys.github.io/rs-dashboard/")
 US_MARKETS = ("S&P500", "US ETF")
 
@@ -394,7 +446,7 @@ def unseal(key: bytes, blob: bytes) -> bytes:
     return gzip.decompress(AESGCM(key).decrypt(blob[:12], blob[12:], None))
 
 
-def previous_us(key: bytes) -> tuple[list[dict], dict, str, dict[str, bytes]]:
+def previous_us(key: bytes) -> tuple[list[dict], dict, str, dict[str, bytes], dict]:
     """지금 사이트에 올라가 있는 미국 데이터를 비밀번호로 풀어 그대로 다시 쓴다.
     반환: (미국 종목 행, S&P500 수익률, 미국 기준일, 종목코드 → 암호화된 일봉 파일 바이트)."""
     bust = f"?t={int(time.time())}"  # GitHub Pages 캐시를 피한다
@@ -418,8 +470,11 @@ def previous_us(key: bytes) -> tuple[list[dict], dict, str, dict[str, bytes]]:
 
     with ThreadPoolExecutor(12) as ex:
         bins = dict(ex.map(one, [r["c"] for r in rows]))
+    sec = prev.get("sec") or {}
+    if "spx" not in sec or "usetf" not in sec:
+        raise RuntimeError("사이트에 미국 업종 지도 데이터가 없습니다")
     log.info("미국 데이터는 사이트의 %s 기준을 그대로 씀 (%d종목)", prev["asof"]["us"], len(rows))
-    return rows, prev["bm"]["SPX"], prev["asof"]["us"], bins
+    return rows, prev["bm"]["SPX"], prev["asof"]["us"], bins, {"spx": sec["spx"], "usetf": sec["usetf"]}
 
 
 def build() -> tuple[dict, dict, dict[str, bytes]]:
@@ -462,6 +517,20 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
         charts[r["c"]] = chart_json(prices, r["m"])
         rows.append({"c": r["c"], "n": r["n"], "m": r["m"], "s": r.get("s", ""), "sf": r.get("sf", ""), "nv": r.get("nv", ""),
                      "cap": r["cap"] or 0, "capS": fmt_cap(r["cap"], r["m"]), **m})
+    # 업종 지도(최근 1달 위치). 표에 들어간 종목만 쓴다
+    kept = {r["c"] for r in rows}
+    ks, kq = idx["^KS11"]["Close"], idx["^KQ11"]["Close"]
+    sec = {"kr": sector_map([(r["s"], krp[r["c"]]["Close"], ks if r["m"] == "KOSPI" else kq)
+                             for r in kr if r["c"] in kept and r.get("s")])}
+    if prev:
+        sec.update(prev[4])
+    else:
+        sp = idx["^GSPC"]["Close"]
+        for tid, mk in (("spx", "S&P500"), ("usetf", "US ETF")):
+            sec[tid] = sector_map([(r["s"], usp[r["y"]]["Close"], sp) for r in us
+                                   if r["m"] == mk and r["c"] in kept and r.get("s")])
+    log.info("업종 지도: " + ", ".join(f"{k} {len(v.get('g', {}))}개" for k, v in sec.items()))
+
     extra = {}
     if prev:
         rows += prev[0]
@@ -476,6 +545,7 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
                  "krt": now.strftime("%H:%M") + " 장중" if intraday else "종가"},
         "generated": now.strftime("%Y-%m-%d %H:%M"),
         "bm": bm,
+        "sec": sec,
         "rows": rows,
     }, extra
 
