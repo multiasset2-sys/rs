@@ -235,7 +235,7 @@ def kr_prices(codes: list[str]) -> dict[str, pd.DataFrame]:
     def one(code):
         for attempt in range(3):
             try:
-                d = fdr.DataReader(code, HIST_START)
+                d = naver_daily(code)
                 if len(d):
                     return code, ohlc(d)
                 return code, None
@@ -244,7 +244,7 @@ def kr_prices(codes: list[str]) -> dict[str, pd.DataFrame]:
         return code, None
 
     out = {}
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(10) as ex:
         for i, (code, s) in enumerate(ex.map(one, codes), 1):
             if s is not None:
                 out[code] = s
@@ -283,9 +283,9 @@ def yahoo_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
 NAVER_INDEX = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
 
 
-def naver_index(t: str) -> pd.DataFrame:
-    """네이버 지수 일봉 (date|open|high|low|close|volume)."""
-    txt = requests.get(f"https://fchart.stock.naver.com/sise.nhn?symbol={NAVER_INDEX[t]}&timeframe=day&count=320&requestType=0",
+def naver_daily(symbol: str, count: int = 320) -> pd.DataFrame:
+    """네이버 일봉 (date|open|high|low|close|volume). 장중에는 오늘 봉이 현재가로 들어온다."""
+    txt = requests.get(f"https://fchart.stock.naver.com/sise.nhn?symbol={symbol}&timeframe=day&count={count}&requestType=0",
                        headers=UA, timeout=20).text
     rows = [x.split("|") for x in re.findall(r'data="([^"]+)"', txt)]
     d = pd.DataFrame([[float(v) for v in r[1:5]] for r in rows], columns=["Open", "High", "Low", "Close"],
@@ -293,11 +293,29 @@ def naver_index(t: str) -> pd.DataFrame:
     return d[d.index >= pd.Timestamp(HIST_START)]
 
 
-def index_prices() -> dict[str, pd.DataFrame]:
-    """지수 시세. Yahoo가 가끔 빈 응답을 주므로 빠진 지수만 몇 번 다시 받고, 그래도 없으면 네이버(코스피·코스닥)나 FDR(S&P500)로 받는다."""
+def naver_index(t: str) -> pd.DataFrame:
+    return naver_daily(NAVER_INDEX[t])
+
+
+def index_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
+    """지수 시세. 코스피·코스닥은 종목 시세와 같은 네이버에서 먼저 받고(장중 현재가 포함), S&P500은 Yahoo에서 받는다.
+    실패하면 몇 번 다시 시도하고, 그래도 없으면 다른 출처(Yahoo ↔ 네이버, S&P500은 FDR)로 받는다."""
+    def yahoo(t):
+        d = yf.Ticker(t).history(start=HIST_START, auto_adjust=True)
+        d = ohlc(d.dropna(subset=["Close"])) if len(d) else d
+        if len(d) and d.index.tz is not None:
+            d.index = d.index.tz_localize(None)
+        return d
+
+    def alt(t):
+        return yahoo(t) if t in NAVER_INDEX else ohlc(fdr.DataReader("US500", HIST_START).dropna(subset=["Close"]))
+
+    def first(t):
+        return ohlc(naver_index(t)) if t in NAVER_INDEX else yahoo(t)
+
     out: dict[str, pd.DataFrame] = {}
     for attempt in range(4):
-        miss = [t for t in INDEX.values() if t not in out]
+        miss = [t for t in tickers if t not in out]
         if not miss:
             break
         if attempt:
@@ -305,24 +323,21 @@ def index_prices() -> dict[str, pd.DataFrame]:
             log.info("지수 다시 받기 (%d회차): %s", attempt + 1, ", ".join(miss))
         for t in miss:
             try:
-                d = yf.Ticker(t).history(start=HIST_START, auto_adjust=True)
-                d = ohlc(d.dropna(subset=["Close"])) if len(d) else d
+                d = first(t)
                 if len(d):
-                    d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
                     out[t] = d
             except Exception as e:
                 log.warning("지수 %s 실패: %s", t, e)
-    for t in [t for t in INDEX.values() if t not in out]:
+    for t in [t for t in tickers if t not in out]:
         try:
-            d = naver_index(t) if t in NAVER_INDEX else fdr.DataReader("US500", HIST_START)
-            d = ohlc(d.dropna(subset=["Close"]))
+            d = alt(t)
             if len(d):
                 out[t] = d
                 log.info("지수 %s는 대체 경로로 받음", t)
         except Exception as e:
             log.warning("지수 %s 대체 경로도 실패: %s", t, e)
-    if len(out) < len(INDEX):
-        raise RuntimeError("지수 데이터를 받지 못했습니다: " + ", ".join(t for t in INDEX.values() if t not in out))
+    if len(out) < len(tickers):
+        raise RuntimeError("지수 데이터를 받지 못했습니다: " + ", ".join(t for t in tickers if t not in out))
     return out
 
 
@@ -370,19 +385,70 @@ def fmt_cap(cap: float | None, market: str) -> str:
     return f"$ {b:,.1f} B" if b < 10 else f"$ {b:,.0f} B"
 
 
-def build() -> dict:
-    t0 = time.time()
-    kr = kr_universe()
-    us = us_universe()
+SITE_URL = os.environ.get("RS_SITE_URL", "https://multiasset2-sys.github.io/rs-dashboard/")
+US_MARKETS = ("S&P500", "US ETF")
 
-    idx = index_prices()
-    bm = {k: returns(idx[v]["Close"]) for k, v in INDEX.items()}
+
+def unseal(key: bytes, blob: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return gzip.decompress(AESGCM(key).decrypt(blob[:12], blob[12:], None))
+
+
+def previous_us(key: bytes) -> tuple[list[dict], dict, str, dict[str, bytes]]:
+    """지금 사이트에 올라가 있는 미국 데이터를 비밀번호로 풀어 그대로 다시 쓴다.
+    반환: (미국 종목 행, S&P500 수익률, 미국 기준일, 종목코드 → 암호화된 일봉 파일 바이트)."""
+    bust = f"?t={int(time.time())}"  # GitHub Pages 캐시를 피한다
+    html = requests.get(SITE_URL + bust, headers=UA, timeout=30).text
+    m = re.search(r"const ENC=(\{.*?\});", html)
+    if not m:
+        raise RuntimeError("사이트에서 암호화된 데이터를 찾지 못했습니다")
+    enc = json.loads(m.group(1))
+    if base64.b64decode(enc["salt"]) != ENC_SALT or enc["iter"] != ENC_ITER:
+        raise RuntimeError("사이트의 암호화 설정이 다릅니다")
+    prev = json.loads(unseal(key, base64.b64decode(enc["data"])))  # 비밀번호가 바뀌었으면 여기서 실패
+    rows = [r for r in prev["rows"] if r["m"] in US_MARKETS]
+    if len(rows) < 400:
+        raise RuntimeError(f"사이트의 미국 종목이 너무 적습니다 ({len(rows)}개)")
+
+    def one(code):
+        r = requests.get(f"{SITE_URL}chart/{code}.bin{bust}", headers=UA, timeout=20)
+        r.raise_for_status()
+        unseal(key, r.content)  # 깨진 파일이 아닌지 확인
+        return code, r.content
+
+    with ThreadPoolExecutor(12) as ex:
+        bins = dict(ex.map(one, [r["c"] for r in rows]))
+    log.info("미국 데이터는 사이트의 %s 기준을 그대로 씀 (%d종목)", prev["asof"]["us"], len(rows))
+    return rows, prev["bm"]["SPX"], prev["asof"]["us"], bins
+
+
+def build() -> tuple[dict, dict, dict[str, bytes]]:
+    """RS_MODE=kr 이면 한국 종목만 다시 계산하고 미국은 사이트에 있는 값을 쓴다(장중·장 마감 후).
+    그 밖에는 한국·미국을 모두 다시 계산한다(미국 장 마감 후)."""
+    t0 = time.time()
+    mode = os.environ.get("RS_MODE", "full")
+    prev = None
+    if mode == "kr":
+        key = enc_key()
+        try:
+            if not key:
+                raise RuntimeError("비밀번호가 없어 사이트 데이터를 풀 수 없습니다")
+            prev = previous_us(key)
+        except Exception as e:
+            log.warning("미국 데이터를 재사용하지 못해 전체를 다시 계산합니다: %s", e)
+    log.info("계산 범위: %s", "한국만 (미국은 재사용)" if prev else "한국 + 미국 전체")
+
+    kr = kr_universe()
+    us = [] if prev else us_universe()
+    idx = index_prices(["^KS11", "^KQ11"] + ([] if prev else ["^GSPC"]))
+    bm = {"KOSPI": returns(idx["^KS11"]["Close"]), "KOSDAQ": returns(idx["^KQ11"]["Close"])}
+    bm["SPX"] = prev[1] if prev else returns(idx["^GSPC"]["Close"])
     last_kr = idx["^KS11"].index[-1]
-    last_us = idx["^GSPC"].index[-1]
+    last_us = None if prev else idx["^GSPC"].index[-1]
 
     krp = kr_prices([r["c"] for r in kr])
-    usp = yahoo_prices([r["y"] for r in us])
-    if len(krp) < len(kr) * 0.8 or len(usp) < len(us) * 0.8:
+    usp = {} if prev else yahoo_prices([r["y"] for r in us])
+    if len(krp) < len(kr) * 0.8 or (not prev and len(usp) < len(us) * 0.8):
         raise RuntimeError(f"주가 수신이 너무 적습니다 (한국 {len(krp)}/{len(kr)}, 미국 {len(usp)}/{len(us)})")
 
     rows, charts, stale = [], {}, 0
@@ -396,14 +462,22 @@ def build() -> dict:
         charts[r["c"]] = chart_json(prices, r["m"])
         rows.append({"c": r["c"], "n": r["n"], "m": r["m"], "s": r.get("s", ""), "sf": r.get("sf", ""), "nv": r.get("nv", ""),
                      "cap": r["cap"] or 0, "capS": fmt_cap(r["cap"], r["m"]), **m})
+    extra = {}
+    if prev:
+        rows += prev[0]
+        extra = prev[3]
     log.info("최종 %d개 종목 (오래된 시세 %d개 제외), %.0f초", len(rows), stale, time.time() - t0)
 
+    now = datetime.now()
+    # 오늘 한국장이 아직 끝나지 않았으면 장중 값이다
+    intraday = last_kr.date() == now.date() and now.strftime("%H%M") < "1530"
     return charts, {
-        "asof": {"kr": last_kr.strftime("%m/%d"), "us": last_us.strftime("%m/%d")},
-        "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "asof": {"kr": last_kr.strftime("%m/%d"), "us": prev[2] if prev else last_us.strftime("%m/%d"),
+                 "krt": now.strftime("%H:%M") + " 장중" if intraday else "종가"},
+        "generated": now.strftime("%Y-%m-%d %H:%M"),
         "bm": bm,
         "rows": rows,
-    }
+    }, extra
 
 
 # ---------------------------------------------------------------- 암호화
@@ -431,7 +505,7 @@ def seal(key: bytes, raw: bytes) -> bytes:
     return iv + AESGCM(key).encrypt(iv, gzip.compress(raw, 6, mtime=0), None)
 
 
-def write(charts: dict, data: dict) -> None:
+def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None) -> None:
     # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
     tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
     shutil.rmtree(tmpdir, ignore_errors=True)
@@ -443,9 +517,11 @@ def write(charts: dict, data: dict) -> None:
             (tmpdir / f"{code}.bin").write_bytes(seal(key, raw))
         else:
             (tmpdir / f"{code}.json").write_bytes(raw)
+    for code, blob in (extra_bins or {}).items():
+        (tmpdir / f"{code}.bin").write_bytes(blob)
     shutil.rmtree(CHART_DIR, ignore_errors=True)
     tmpdir.rename(CHART_DIR)
-    log.info("일봉 파일 %d개: %s", len(charts), CHART_DIR)
+    log.info("일봉 파일 %d개: %s", len(charts) + len(extra_bins or {}), CHART_DIR)
     OUT_JSON.parent.mkdir(exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     tmp = OUT_JSON.with_suffix(".tmp")
@@ -480,8 +556,8 @@ if __name__ == "__main__":
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
     try:
         enc_key()  # 비밀번호 설정이 잘못됐으면 오래 걸리는 수집 전에 멈춘다
-        charts, data = build()
-        write(charts, clean(data))
+        charts, data, extra = build()
+        write(charts, clean(data), extra)
     except Exception:
         log.exception("빌드 실패 — 기존 dashboard.html은 그대로 둡니다")
         sys.exit(1)

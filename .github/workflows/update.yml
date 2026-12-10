@@ -2,10 +2,20 @@ name: RS 대시보드 갱신
 
 on:
   schedule:
-    # GitHub 예약 시각은 UTC. 실제 시작은 10~30분 늦어질 수 있다.
-    - cron: "30 22 * * 1-5"  # 화~토 07:30 KST: 전날 밤 미국장 마감 반영
-    - cron: "30 7 * * 1-5"   # 월~금 16:30 KST: 당일 한국장 마감 반영
-  workflow_dispatch: {}      # Actions 탭에서 수동 실행
+    # GitHub 예약 시각은 UTC(한국 시간 −9시간). 실제 시작은 10~30분 늦어질 수 있다.
+    # 정각은 GitHub가 붐벼 더 늦어지므로 5분·35분에 건다.
+    - cron: "30 22 * * 1-5"      # 화~토 07:30 KST: 미국 장 마감 후, 한국·미국 전체 다시 계산
+    - cron: "35 0 * * 1-5"       # 월~금 09:35 KST: 한국 장중
+    - cron: "5,35 1-5 * * 1-5"   # 월~금 10:05 ~ 14:35 KST: 한국 장중 30분마다
+    - cron: "5 6 * * 1-5"        # 월~금 15:05 KST: 한국 장중 마지막
+    - cron: "45 6 * * 1-5"       # 월~금 15:45 KST: 한국 장 마감 후 종가
+  workflow_dispatch:             # Actions 탭에서 수동 실행
+    inputs:
+      mode:
+        description: "full = 한국·미국 전체, kr = 한국만(미국은 사이트 값 재사용)"
+        type: choice
+        options: [full, kr]
+        default: full
 
 permissions:
   contents: write
@@ -38,6 +48,8 @@ jobs:
           # 비밀번호가 없으면 공개로 올리지 않고 실패한다.
           RS_PASSWORD: ${{ secrets.RS_PASSWORD }}
           RS_REQUIRE_PASSWORD: "1"
+          # 미국 장 마감 후 예약과 수동 full 은 전체, 나머지(한국 장중·마감)는 한국만
+          RS_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || (github.event.schedule == '30 22 * * 1-5' && 'full') || 'kr' }}
         run: python build.py
 
       - name: 페이지 준비
@@ -53,7 +65,7 @@ jobs:
 
       # 공개 저장소는 60일간 커밋이 없으면 예약 실행이 꺼진다. 매주 월요일 오후 실행 때 작은 커밋을 남긴다.
       - name: 예약 실행 유지
-        if: github.event_name == 'schedule' && github.event.schedule == '30 7 * * 1-5'
+        if: github.event_name == 'schedule' && github.event.schedule == '45 6 * * 1-5'
         run: |
           [ "$(date +%u)" = 1 ] || exit 0
           date '+%Y-%m-%d %H:%M %Z' > last_update.txt
