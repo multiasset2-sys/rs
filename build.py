@@ -470,7 +470,7 @@ def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
     return {"d": dates, "g": groups}
 
 
-SITE_URL = os.environ.get("RS_SITE_URL", "https://multiasset2-sys.github.io/rs-dashboard/")
+SITE_URL = os.environ.get("RS_SITE_URL", "https://multiasset2-sys.github.io/rs/")
 US_MARKETS = ("S&P500", "US ETF")
 
 

@@ -18,7 +18,7 @@ GitHub Pages에 올리는 표 데이터와 일봉 파일은 저장소 Secret `RS
 (PBKDF2-SHA256 60만 회 → AES-256-GCM). 사이트를 열면 비밀번호를 물어보고, 브라우저 안에서 푼다.
 "이 기기에서 기억하기"를 켜면 다음부터 바로 열리고, 제목 옆 "잠그기"로 지울 수 있다.
 
-- 비밀번호 바꾸기: `gh secret set RS_PASSWORD -R multiasset2-sys/rs-dashboard` 후 워크플로를 한 번 실행한다.
+- 비밀번호 바꾸기: `gh secret set RS_PASSWORD -R multiasset2-sys/rs` 후 워크플로를 한 번 실행한다.
   기억해 둔 기기는 새 비밀번호를 다시 물어본다.
 - Secret이 비어 있으면 워크플로가 실패하고, 공개로 올리지 않는다(기존 사이트는 그대로).
 - 로컬에서 `RS_PASSWORD` 없이 `build.py`를 돌리면 암호화하지 않은 `dashboard.html`을 만든다.
