@@ -283,6 +283,39 @@ def yahoo_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
+def naver_us_fill(us: list[dict], px: dict[str, pd.DataFrame], days: int = 20) -> None:
+    """Yahoo 일봉은 미국 장 마감 뒤 몇 시간 동안 마지막 날 값이 비어 있을 때가 있다.
+    최근 며칠은 네이버 해외 일봉으로 비어 있는 날을 채운다(긴 기간은 Yahoo 수정주가 그대로)."""
+    end = pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m%d") + "2359"
+    start = (pd.Timestamp.now() - pd.Timedelta(days=days)).strftime("%Y%m%d") + "0000"
+
+    def one(r):
+        code = (r.get("nv") or "").split("/")[-1]
+        if not code or r["y"] not in px:
+            return r["y"], None
+        try:
+            js = requests.get(f"https://api.stock.naver.com/chart/foreign/item/{code}/day?startDateTime={start}&endDateTime={end}",
+                              headers=UA, timeout=15).json()
+            d = pd.DataFrame([[x["openPrice"], x["highPrice"], x["lowPrice"], x["closePrice"]] for x in js if x.get("closePrice")],
+                             columns=["Open", "High", "Low", "Close"],
+                             index=pd.to_datetime([x["localDate"] for x in js if x.get("closePrice")], format="%Y%m%d"))
+            return r["y"], d
+        except Exception:
+            return r["y"], None
+
+    filled = 0
+    with ThreadPoolExecutor(12) as ex:
+        for y, d in ex.map(one, us):
+            if d is None or not len(d):
+                continue
+            cur = px[y]
+            add = d[d.index > cur.index[-1]]
+            if len(add):
+                px[y] = ohlc(pd.concat([cur, add.astype(float)]))
+                filled += 1
+    log.info("네이버로 최근 일봉을 채운 미국 종목 %d개", filled)
+
+
 NAVER_INDEX = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
 
 
@@ -493,6 +526,17 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
             prev = previous_us(key)
         except Exception as e:
             log.warning("미국 데이터를 재사용하지 못해 전체를 다시 계산합니다: %s", e)
+        # GitHub 예약 실행은 늦거나 빠질 때가 있다. 사이트의 미국 데이터보다 새 종가가 있으면
+        # 이번 실행에서 미국까지 다시 계산해 스스로 따라잡는다
+        if prev:
+            try:
+                spx = index_prices(["^GSPC"])["^GSPC"]
+                latest = spx.index[-1].strftime("%m/%d")
+                if latest != prev[2]:
+                    log.info("미국 새 종가(%s)가 있어 미국까지 다시 계산합니다 (사이트는 %s 기준)", latest, prev[2])
+                    prev = None
+            except Exception as e:
+                log.warning("미국 최신 종가 날짜를 확인하지 못해 미국은 재사용합니다: %s", e)
     log.info("계산 범위: %s", "한국만 (미국은 재사용)" if prev else "한국 + 미국 전체")
 
     kr = kr_universe()
@@ -505,6 +549,8 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
 
     krp = kr_prices([r["c"] for r in kr])
     usp = {} if prev else yahoo_prices([r["y"] for r in us])
+    if usp:
+        naver_us_fill(us, usp)
     if len(krp) < len(kr) * 0.8 or (not prev and len(usp) < len(us) * 0.8):
         raise RuntimeError(f"주가 수신이 너무 적습니다 (한국 {len(krp)}/{len(kr)}, 미국 {len(usp)}/{len(us)})")
 
