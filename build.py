@@ -314,6 +314,19 @@ def naver_us_fill(us: list[dict], px: dict[str, pd.DataFrame], days: int = 20) -
     log.info("네이버로 최근 일봉을 채운 미국 종목 %d개", filled)
 
 
+def closed_only(df: pd.DataFrame, tz: str, close_hm: tuple[int, int]) -> pd.DataFrame:
+    """종가 기준만 쓴다: 그 시장이 아직 마감 전이면 오늘 봉(장중 값)은 뺀다."""
+    now = pd.Timestamp.now(tz=tz)
+    if (now.hour, now.minute) >= close_hm or df is None or not len(df):
+        return df
+    idx = df.index.tz_localize(None) if df.index.tz is not None else df.index
+    return df[idx.normalize() < pd.Timestamp(now.date())]
+
+
+US_CLOSE = ("America/New_York", (16, 20))   # 미국 16:00 마감 + 여유
+KR_CLOSE = ("Asia/Seoul", (15, 40))          # 한국 15:30 마감 + 여유
+
+
 NAVER_INDEX = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
 
 
@@ -528,7 +541,7 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
         # 이번 실행에서 미국까지 다시 계산해 스스로 따라잡는다
         if prev:
             try:
-                spx = index_prices(["^GSPC"])["^GSPC"]
+                spx = closed_only(index_prices(["^GSPC"])["^GSPC"], *US_CLOSE)
                 latest = spx.index[-1].strftime("%m/%d")
                 if latest != prev[2]:
                     log.info("미국 새 종가(%s)가 있어 미국까지 다시 계산합니다 (사이트는 %s 기준)", latest, prev[2])
@@ -540,15 +553,18 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
     kr = kr_universe()
     us = [] if prev else us_universe()
     idx = index_prices(["^KS11", "^KQ11"] + ([] if prev else ["^GSPC"]))
+    for t in idx:
+        idx[t] = closed_only(idx[t], *(US_CLOSE if t == "^GSPC" else KR_CLOSE))
     bm = {"KOSPI": returns(idx["^KS11"]["Close"]), "KOSDAQ": returns(idx["^KQ11"]["Close"])}
     bm["SPX"] = prev[1] if prev else returns(idx["^GSPC"]["Close"])
     last_kr = idx["^KS11"].index[-1]
     last_us = None if prev else idx["^GSPC"].index[-1]
 
-    krp = kr_prices([r["c"] for r in kr])
+    krp = {c: closed_only(d, *KR_CLOSE) for c, d in kr_prices([r["c"] for r in kr]).items()}
     usp = {} if prev else yahoo_prices([r["y"] for r in us])
     if usp:
         naver_us_fill(us, usp)
+        usp = {y: closed_only(d, *US_CLOSE) for y, d in usp.items()}
     if len(krp) < len(kr) * 0.8 or (not prev and len(usp) < len(us) * 0.8):
         raise RuntimeError(f"주가 수신이 너무 적습니다 (한국 {len(krp)}/{len(kr)}, 미국 {len(usp)}/{len(us)})")
 
