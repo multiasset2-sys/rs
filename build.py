@@ -40,6 +40,8 @@ OUT_HTML = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data" / "rs_data.json"
 CHART_DIR = ROOT / "chart"
 TEMPLATE = ROOT / "template.html"
+# 열어 둔 페이지가 1분마다 보는 갱신 표시(ver.txt)와 표 데이터(data.bin 또는 data.json)
+LIVE_DIR = ROOT / "live"
 UA = {"User-Agent": "Mozilla/5.0"}
 
 # 수익률 기간(거래일 수)
@@ -598,16 +600,26 @@ def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None) 
     tmp.write_text(payload, encoding="utf-8")
     tmp.replace(OUT_JSON)
     html = TEMPLATE.read_text(encoding="utf-8")
+    # 데이터가 바뀌면 ver가, 화면 코드가 바뀌면 tpl이 바뀐다
+    ver = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
+    tpl = hashlib.sha256(html.encode("utf-8")).hexdigest()[:12]
+    html = html.replace("'__VER__'", json.dumps(ver)).replace("'__TPL__'", json.dumps(tpl))
+    LIVE_DIR.mkdir(exist_ok=True)
+    for old_f in LIVE_DIR.glob("data.*"):
+        old_f.unlink()
     if key:
         enc = {"salt": base64.b64encode(ENC_SALT).decode(), "iter": ENC_ITER,
                "data": base64.b64encode(seal(key, payload.encode("utf-8"))).decode()}
         html = html.replace("/*__ENC__*/null", json.dumps(enc))
+        (LIVE_DIR / "data.bin").write_bytes(seal(key, payload.encode("utf-8")))
         log.info("비밀번호 암호화 적용 (표 데이터 + 일봉 %d개)", len(charts))
     else:
         html = html.replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
+        (LIVE_DIR / "data.json").write_text(payload, encoding="utf-8")
     tmp = OUT_HTML.with_suffix(".tmp")
     tmp.write_text(html, encoding="utf-8")
     tmp.replace(OUT_HTML)
+    (LIVE_DIR / "ver.txt").write_text(f"{ver}\n{tpl}\n", encoding="utf-8")
     log.info("저장: %s", OUT_HTML)
 
 

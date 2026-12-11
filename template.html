@@ -26,7 +26,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Pretendard Va
 .wrap{max-width:1400px;margin:0 auto;padding:22px max(2vw,16px) 36px}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:14px}
 h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
-.asof{color:var(--mute);font-size:13px}
+.asof{color:var(--mute);font-size:13px;border-radius:4px;padding:1px 4px;margin-left:-4px}
+.asof.fresh{animation:fresh 2.4s ease-out}
+@keyframes fresh{0%,35%{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--ink)}100%{background:transparent}}
 .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button{font:inherit;font-size:14px;padding:7px 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer;min-height:36px}
@@ -189,6 +191,7 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 {
 let DATA=/*__DATA__*/null;
 const ENC=/*__ENC__*/null;let KEY=null;
+let VER='__VER__';const TPL='__TPL__';
 // 비밀번호 암호화: PBKDF2-SHA256 → AES-256-GCM, 내용은 gzip. build.py의 seal()과 짝
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unseal(key,buf){const u=new Uint8Array(buf),pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));
@@ -399,7 +402,7 @@ const pop=document.getElementById('pop'),cache=new Map();let popCode=null,popTim
 const priceFmt=(r,v)=>isKR(r)?Math.round(v).toLocaleString()+'원':'$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function niceStep(range,n){const raw=range/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<2.25?2:f<3.5?2.5:f<7.5?5:10)*p}
 function loadChart(code){
-  if(!cache.has(code))cache.set(code,fetch('chart/'+encodeURIComponent(code)+(ENC?'.bin':'.json')).then(r=>{if(!r.ok)throw new Error(r.status);return ENC?r.arrayBuffer().then(b=>unseal(KEY,b)).then(JSON.parse):r.json()}).catch(e=>{cache.delete(code);throw e}));
+  if(!cache.has(code))cache.set(code,fetch('chart/'+encodeURIComponent(code)+(ENC?'.bin':'.json')+'?v='+VER).then(r=>{if(!r.ok)throw new Error(r.status);return ENC?r.arrayBuffer().then(b=>unseal(KEY,b)).then(JSON.parse):r.json()}).catch(e=>{cache.delete(code);throw e}));
   return cache.get(code);
 }
 function popHead(r,c){
@@ -462,14 +465,45 @@ function drawSel(i0,i1){
     box.innerHTML=`<span class="k">${dFmt(c.d[a])}</span> 종가 ${P2(c.c[a])} → <span class="k">${dFmt(c.d[b])}</span> 종가 ${P2(c.c[b])} · ${b-a}거래일 · 수익률 <b class="${cls}">${fmt(ret)}%</b> · 구간 최고 ${P2(hi)} / 최저 ${P2(lo)}`}
   g.innerHTML=h}
 
+function asofText(){const a=document.getElementById('asof');
+  a.textContent=`한국 ${DATA.asof.kr}${DATA.asof.krt?' '+DATA.asof.krt:''} · 미국 ${DATA.asof.us} 종가`;a.title=`${DATA.generated} 업데이트`}
+// ---------------------------------------------------------------- 자동 반영
+let liveBusy=false,liveLast=0,livePend=null;
+const busyNow=()=>{const a=document.activeElement;return pinned()||!!drag||(a&&a.tagName==='SELECT')};
+async function checkLive(){
+  if(liveBusy||document.hidden||!DATA||!DATA.rows||(ENC&&!KEY))return;
+  if(livePend){if(!busyNow())applyLive(...livePend);return}
+  if(Date.now()-liveLast<20000)return;
+  liveBusy=true;liveLast=Date.now();
+  try{
+    const r=await fetch('live/ver.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const [v,t]=(await r.text()).trim().split(/\s+/);if(!v||v===VER)return;
+    // 화면 코드 자체가 바뀌었으면 통째로 다시 연다(차트 고정·선택 중이면 다음 확인 때)
+    if(t&&t!==TPL&&TPL.length===12){if(!busyNow())location.reload();return}
+    const d=await fetch((ENC?'live/data.bin':'live/data.json')+'?v='+v);if(!d.ok)return;
+    const nd=ENC?JSON.parse(await unseal(KEY,await d.arrayBuffer())):await d.json();
+    if(!nd||!nd.rows||!nd.rows.length)return;
+    if(busyNow())livePend=[nd,v];else applyLive(nd,v);
+  }catch(_){}finally{liveBusy=false}
+}
+function applyLive(nd,v){
+  livePend=null;
+  const sc=document.querySelector('.scroll'),st_=sc.scrollTop,sl=sc.scrollLeft;
+  if(!pinned())hidePop();
+  DATA=nd;VER=v;byCode.clear();cache.clear();
+  prep();asofText();render();
+  sc.scrollTop=st_;sc.scrollLeft=sl;
+  const a=document.getElementById('asof');a.classList.remove('fresh');void a.offsetWidth;a.classList.add('fresh');
+}
 function start(){
 if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('tb').innerHTML='<tr class="empty"><td>아직 데이터가 없습니다. build.py를 실행하면 채워집니다.</td></tr>';
 }else{
-  document.getElementById('asof').textContent=`한국 ${DATA.asof.kr}${DATA.asof.krt?' '+DATA.asof.krt:''} · 미국 ${DATA.asof.us} 종가`;
-  // 10분마다 새로고침. 차트를 고정해 두었거나 입력 중이면 다음으로 미룬다
-  setInterval(()=>{const a=document.activeElement;if(pinned()||(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&a.id!=='maOnly'))return;location.reload()},600000);
-  document.getElementById('asof').title=`${DATA.generated} 업데이트`;
+  asofText();
+  // 1분마다(창을 다시 볼 때도) 새 데이터가 올라왔는지 확인해 숫자만 바꾼다
+  setInterval(checkLive,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLive()});
+  addEventListener('focus',checkLive);
   if(ENC){const lb=document.createElement('button');lb.type='button';lb.className='lockbtn';lb.textContent='잠그기';lb.title='이 기기에 기억된 비밀번호를 지우고 잠급니다';
     lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
   document.getElementById('maOnly').checked=maOnly;

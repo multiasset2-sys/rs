@@ -57,6 +57,7 @@ jobs:
           mkdir -p _site
           cp dashboard.html _site/index.html
           cp -R chart _site/chart
+          cp -R live _site/live
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
