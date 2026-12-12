@@ -52,6 +52,10 @@ CHART_N = 126  # 큰 차트: 6개월 일봉
 INDEX = {"KOSPI": "^KS11", "KOSDAQ": "^KQ11", "SPX": "^GSPC"}
 # 구성종목 목록에 점 없이 들어오는 클래스 주식
 CLASS_SHARES = {"BRKB": "BRK.B", "BFB": "BF.B"}
+# 네이버 목록에 아직 남아 있어도 대시보드에서 뺄 한국 종목 (코드: 사유)
+KR_EXCLUDE = {
+    "080420": "모다이노칩: 2026년 12월 로젠에 흡수합병되어 상장 소멸",
+}
 
 log = logging.getLogger("rs")
 
@@ -146,6 +150,8 @@ def kr_universe() -> list[dict]:
                 continue  # ETF·ETN 제외
             if not code.endswith("0") or "스팩" in name or "X클래스" in name:
                 continue  # 우선주·스팩·펀드형 클래스 제외
+            if code in KR_EXCLUDE:
+                continue  # 합병·상장폐지 등으로 뺀 종목
             full = sectors.get(code, "기타")
             rows.append({"c": code, "n": name, "m": mkt, "cap": to_num(s.get("marketValue")),  # 억원
                          "s": KR_SECTOR_SHORT.get(full, full), "sf": full, "nv": code})
