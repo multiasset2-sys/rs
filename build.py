@@ -56,6 +56,15 @@ CLASS_SHARES = {"BRKB": "BRK.B", "BFB": "BF.B"}
 KR_EXCLUDE = {
     "080420": "모다이노칩: 2026년 12월 로젠에 흡수합병되어 상장 소멸",
 }
+# 매주 토요일 universe.py가 거래소(KIND) 상장폐지 목록으로 채운다. 네이버 목록에 남아 있어도 뺀다
+WEEKLY = ROOT / "weekly.json"
+
+
+def kr_delisted() -> dict[str, list]:
+    try:
+        return json.loads(WEEKLY.read_text(encoding="utf-8")).get("kr_delisted") or {}
+    except Exception:
+        return {}
 
 log = logging.getLogger("rs")
 
@@ -139,6 +148,7 @@ def kr_sectors() -> dict[str, str]:
 
 def kr_universe() -> list[dict]:
     sectors = kr_sectors()
+    gone = kr_delisted()
     rows = []
     for mkt in ("KOSPI", "KOSDAQ"):
         items = naver_pages(
@@ -150,7 +160,7 @@ def kr_universe() -> list[dict]:
                 continue  # ETF·ETN 제외
             if not code.endswith("0") or "스팩" in name or "X클래스" in name:
                 continue  # 우선주·스팩·펀드형 클래스 제외
-            if code in KR_EXCLUDE:
+            if code in KR_EXCLUDE or code in gone:
                 continue  # 합병·상장폐지 등으로 뺀 종목
             full = sectors.get(code, "기타")
             rows.append({"c": code, "n": name, "m": mkt, "cap": to_num(s.get("marketValue")),  # 억원

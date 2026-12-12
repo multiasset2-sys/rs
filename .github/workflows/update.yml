@@ -5,12 +5,14 @@ on:
     # 하루 한 번, 한국 장 마감 후 16:05 KST(월~금)에 한국·미국 모두 종가 기준으로 다시 계산한다.
     # 한국은 그날 종가, 미국은 전날 밤 종가. GitHub 예약 시각은 UTC(한국 시간 −9시간)이고 늦어질 수 있다.
     - cron: "5 7 * * 1-5"
+    # 매주 토요일 09:00 KST: 상장폐지·신규상장·S&P500 편입·편출을 반영해 종목 목록을 갱신한 뒤 사이트를 다시 만든다
+    - cron: "0 0 * * 6"
   workflow_dispatch:             # Actions 탭에서 수동 실행
     inputs:
       mode:
-        description: "full = 한국·미국 전체, kr = 한국만(미국은 사이트 값 재사용)"
+        description: "full = 한국·미국 전체, kr = 한국만(미국은 사이트 값 재사용), weekly = 주간 종목 목록 갱신 + 전체"
         type: choice
-        options: [full, kr]
+        options: [full, kr, weekly]
         default: full
 
 permissions:
@@ -38,6 +40,21 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # 규칙 기반이라 AI를 쓰지 않는다. 바뀐 목록(암호화된 지도 변경분, 상장폐지 목록, S&P500 예비 목록)은 저장소에 커밋한다
+      - name: 주간 종목 목록 갱신
+        continue-on-error: true   # 목록 갱신이 실패해도 사이트는 지난 목록으로 만든다
+        if: (github.event_name == 'schedule' && github.event.schedule == '0 0 * * 6') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'weekly')
+        env:
+          RS_CONTENT_KEY: ${{ secrets.RS_CONTENT_KEY }}
+        run: |
+          python universe.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add industry/universe.enc weekly.json sp500.csv
+          if git commit -m "주간 종목 목록 갱신 $(date +%Y-%m-%d)"; then
+            git pull --rebase -q && git push
+          fi
+
       - name: 데이터 수집·RS 계산
         env:
           # 저장소 Settings → Secrets and variables → Actions 의 RS_PASSWORD 로 표와 차트를 암호화한다.
@@ -47,7 +64,7 @@ jobs:
           # 업종 분석 묶음(industry/pack.enc)을 푸는 키. 공개 저장소라 원본 대신 암호화 묶음만 올린다
           RS_CONTENT_KEY: ${{ secrets.RS_CONTENT_KEY }}
           # 예약 실행은 항상 전체(한국·미국 종가). 수동 실행은 고른 방식대로
-          RS_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || 'full' }}
+          RS_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'kr' && 'kr') || 'full' }}
         run: python build.py
 
       - name: 페이지 준비

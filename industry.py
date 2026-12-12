@@ -6,6 +6,7 @@
   industry/src/<slug>.html   업종 지도 원본 (커밋 안 함)
   analysis/<종목코드>.md      서술형 분석 원본 (커밋 안 함)
   industry/pack.enc          위 둘을 콘텐츠 키로 암호화한 묶음 (커밋함)
+  industry/universe.enc      주간 종목 변경분(상장폐지 제외·신규 편입). universe.py가 매주 토요일 만든다 (커밋함)
 
 콘텐츠 키는 이 Mac의 ~/.config/rs-dashboard/content.key 와 GitHub Secret RS_CONTENT_KEY 에 같은 값으로 둔다.
 빌드(build.py)는 묶음을 풀어 사이트 비밀번호로 다시 암호화해 ind/ 폴더에 쓴다.
@@ -84,16 +85,101 @@ def _open(key: bytes, blob: bytes) -> bytes:
 
 
 # ---------- 원본 모으기 ----------
-def read_sources() -> dict | None:
-    """지도 원본과 분석 글. 로컬 원본이 있으면 그것을, 없으면 암호화 묶음을 푼다."""
+def read_sources(overlay: bool = True) -> dict | None:
+    """지도 원본과 분석 글. 로컬 원본이 있으면 그것을, 없으면 암호화 묶음을 푼다.
+    overlay=True면 주간 갱신(universe.py)이 정한 상장폐지 제거·신규 편입을 덧씌운다."""
+    src = None
     if SRC_DIR.exists() and any(SRC_DIR.glob("*.html")):
         maps = {p.stem: p.read_text(encoding="utf-8") for p in SRC_DIR.glob("*.html")}
         ana = {p.stem: p.read_text(encoding="utf-8") for p in ANA_DIR.glob("*.md")} if ANA_DIR.exists() else {}
-        return {"maps": maps, "ana": ana}
-    key = content_key()
-    if PACK.exists() and key:
-        return json.loads(_open(key, PACK.read_bytes()))
-    return None
+        src = {"maps": maps, "ana": ana}
+    else:
+        key = content_key()
+        if PACK.exists() and key:
+            src = json.loads(_open(key, PACK.read_bytes()))
+    if src and overlay:
+        src = apply_overlay(src, load_overlay())
+    return src
+
+
+# ---------- 주간 종목 변경분 ----------
+# universe.py가 매주 토요일 정한 변경을 지도 원본 위에 덧씌운다. 원본(pack.enc)은 그대로 두므로
+# 이 Mac에서 지도를 고쳐 다시 묶어도 주간 변경이 사라지지 않는다.
+#   remove: {열쇠: {...}}  열쇠는 국내 종목코드, 해외는 Yahoo 티커
+#   add:    [{"map": slug, "e": 지도 기업 항목, "p": 주가 항목(_d = 날짜 목록)}]
+OVERLAY = ROOT / "industry" / "universe.enc"
+
+
+def load_overlay(key: bytes | None = None) -> dict:
+    key = key or content_key()
+    if not key or not OVERLAY.exists():
+        return {}
+    try:
+        return json.loads(_open(key, OVERLAY.read_bytes()))
+    except Exception as e:
+        print(f"주간 변경분을 열지 못해 원본 지도만 씁니다: {e}", file=sys.stderr)
+        return {}
+
+
+def save_overlay(ov: dict, key: bytes | None = None) -> None:
+    key = key or content_key()
+    OVERLAY.write_bytes(_seal(key, json.dumps(ov, ensure_ascii=False, separators=(",", ":")).encode("utf-8")))
+
+
+def co_key(e: dict) -> str:
+    """지도 기업의 상장 식별자: 해외는 Yahoo 티커, 국내는 종목코드(비상장은 id)."""
+    return e["id"] if _is_foreign(e) else (e.get("code") or e["id"])
+
+
+def apply_overlay(src: dict, ov: dict) -> dict:
+    rm, adds = set(ov.get("remove") or {}), ov.get("add") or []
+    if not rm and not adds:
+        return src
+    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+    maps = {}
+    for slug, html in src["maps"].items():
+        sd, sp, st = _span(html, "D"), _span(html, "P"), _span(html, "DT")
+        if not sd or not sp or not st:
+            maps[slug] = html
+            continue
+        D, P, DT = sd[2], sp[2], st[2]
+        keep = [e for e in D if co_key(e) not in rm]
+        ids = {e["id"] for e in keep}
+        mine = [a for a in adds if a.get("map") == slug and a["e"]["id"] not in ids and co_key(a["e"]) not in rm]
+        if len(keep) == len(D) and not mine:
+            maps[slug] = html
+            continue
+        for i in {e["id"] for e in D} - ids:
+            P.pop(i, None)
+        flat = bool(DT) and not isinstance(DT[0], list)
+        for a in mine:
+            keep.append(a["e"])
+            p = dict(a.get("p") or {})
+            d = p.pop("_d", None) or []
+            if not p.get("c") or len(d) != len(p["c"]):
+                continue  # 주가가 없으면 지도에 이름만 둔다
+            if flat:
+                # 날짜 목록이 하나뿐인 지도: 그 목록에 맞춰 빈 날은 앞 값으로 채운다
+                m, c, last = dict(zip(d, p["c"])), [], None
+                for day in DT:
+                    last = m.get(day, last)
+                    if last is not None:
+                        c.append(last)
+                if not c:
+                    continue
+                p["c"] = c
+            else:
+                k = next((i for i, L in enumerate(DT) if len(L) >= len(d) and L[-len(d):] == d), None)
+                if k is None:
+                    DT.append(d)
+                    k = len(DT) - 1
+                p["k"] = k
+            P[a["e"]["id"]] = p
+        for start, end, val in sorted([(sd[0], sd[1], dump(keep)), (sp[0], sp[1], dump(P)), (st[0], st[1], dump(DT))],
+                                      reverse=True):
+            html = html[:start] + val + html[end:]
+        maps[slug] = html
+    return {**src, "maps": maps}
 
 
 def import_maps(folder: Path) -> None:
@@ -111,7 +197,7 @@ def pack() -> None:
     key = content_key()
     if not key:
         raise SystemExit(f"콘텐츠 키가 없습니다: {KEY_FILE}")
-    src = read_sources()
+    src = read_sources(overlay=False)  # 주간 변경분은 universe.enc에 따로 둔다
     if not src or not src["maps"]:
         raise SystemExit("industry/src 에 지도 원본이 없습니다")
     raw = json.dumps(src, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
