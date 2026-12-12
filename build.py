@@ -598,7 +598,7 @@ def previous_us(key: bytes) -> tuple[list[dict], dict, str, dict[str, bytes], di
     return rows, prev["bm"]["SPX"], prev["asof"]["us"], bins, {"spx": sec["spx"], "usetf": sec["usetf"]}
 
 
-def build() -> tuple[dict, dict, dict[str, bytes]]:
+def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
     """RS_MODE=kr 이면 한국 종목만 다시 계산하고 미국은 사이트에 있는 값을 쓴다(장중·장 마감 후).
     그 밖에는 한국·미국을 모두 다시 계산한다(미국 장 마감 후)."""
     t0 = time.time()
@@ -673,6 +673,7 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
     if prev:
         rows += prev[0]
         extra = prev[3]
+    ind_px = industry_prices(krp, {r["c"]: r["cap"] for r in kr if r.get("cap")})
     log.info("최종 %d개 종목 (오래된 시세 %d개 제외), %.0f초", len(rows), stale, time.time() - t0)
 
     now = datetime.now()
@@ -685,7 +686,57 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
         "bm": bm,
         "sec": sec,
         "rows": rows,
-    }, extra
+    }, extra, ind_px
+
+
+# 업종 지도 해외 기업 시가총액(원화 환산)을 맞추는 환율. 지도 주가 단위 → Yahoo 환율 티커
+FX_TICKERS = {c: f"{c}KRW=X" for c in ("USD", "JPY", "EUR", "CNY", "HKD", "TWD", "CHF", "GBP", "SEK", "INR",
+                                         "DKK", "SGD", "AUD", "SAR", "NOK", "PLN", "BRL")}
+# 해외 거래소별 (시간대, 마감 시각 + 여유). 아직 마감 전인 시장의 오늘 봉은 장중 값이라 뺀다
+_EU = ("Europe/Paris", (17, 50))
+EXCH_CLOSE = {
+    "T": ("Asia/Tokyo", (15, 40)), "TW": ("Asia/Taipei", (13, 50)), "TWO": ("Asia/Taipei", (13, 50)),
+    "SS": ("Asia/Shanghai", (15, 10)), "SZ": ("Asia/Shanghai", (15, 10)), "HK": ("Asia/Hong_Kong", (16, 20)),
+    "NS": ("Asia/Kolkata", (15, 40)), "BO": ("Asia/Kolkata", (15, 40)), "SI": ("Asia/Singapore", (17, 20)),
+    "AX": ("Australia/Sydney", (16, 20)), "SR": ("Asia/Riyadh", (15, 20)), "L": ("Europe/London", (16, 50)),
+    "PA": _EU, "DE": _EU, "SW": _EU, "AS": _EU, "ST": _EU, "MI": _EU, "CO": _EU, "HE": ("Europe/Helsinki", (18, 50)),
+    "MC": _EU, "BR": _EU, "WA": ("Europe/Warsaw", (17, 15)), "OL": ("Europe/Oslo", (16, 35)),
+    "SA": ("America/Sao_Paulo", (17, 20)), "TO": ("America/Toronto", (16, 20)),
+}
+
+
+def exch_close(ticker: str) -> tuple[str, tuple[int, int]]:
+    suf = ticker.rsplit(".", 1)[1] if "." in ticker else ""
+    return EXCH_CLOSE.get(suf, US_CLOSE if not suf else ("UTC", (23, 59)))
+
+
+def industry_prices(krp: dict[str, pd.DataFrame], krcap: dict[str, float]) -> dict | None:
+    """업종 지도 주가를 매일 갱신할 시세. 국내는 이미 받은 시세를 쓰고, 해외 기업과 환율만 더 받는다."""
+    import industry
+    try:
+        src = industry.read_sources()
+        if not src:
+            return None
+        _, intl = industry.price_targets(src)
+        ip = yahoo_prices(sorted(intl)) if intl else {}
+        ip = {t: closed_only(d, *exch_close(t)) for t, d in ip.items()}
+        fxp = yahoo_prices(list(FX_TICKERS.values()))
+        fx = {c: fxp[t]["Close"] for c, t in FX_TICKERS.items() if t in fxp}
+        # 원화 직접 환율이 없는 통화(리얄·즈워티·크로네 등)는 달러를 거쳐 계산한다
+        miss = [c for c in FX_TICKERS if c not in fx]
+        if miss and "USD" in fx:
+            usd = yahoo_prices([f"USD{c}=X" for c in miss])
+            for c in miss:
+                s = usd.get(f"USD{c}=X")
+                if s is not None:
+                    x = (fx["USD"] / s["Close"]).dropna()
+                    if len(x):
+                        fx[c] = x
+        log.info("업종 지도 시세: 해외 %d/%d종목, 환율 %d/%d개", len(ip), len(intl), len(fx), len(FX_TICKERS))
+        return {"kr": krp, "krcap": krcap, "intl": ip, "fx": fx, "src": src}
+    except Exception as e:  # 지도 주가 갱신이 안 돼도 RS 갱신은 계속한다
+        log.warning("업종 지도 시세를 받지 못해 지도 원본 주가를 씁니다: %s", e)
+        return None
 
 
 # ---------------------------------------------------------------- 암호화
@@ -713,11 +764,11 @@ def seal(key: bytes, raw: bytes) -> bytes:
     return iv + AESGCM(key).encrypt(iv, gzip.compress(raw, 6, mtime=0), None)
 
 
-def write_industry(key: bytes | None) -> list[dict]:
+def write_industry(key: bytes | None, px: dict | None = None) -> list[dict]:
     """업종 분석 탭: 지도마다 ind/<slug>, 분석 글은 ind/ana. 비밀번호가 있으면 .bin으로 암호화한다."""
     import industry
     try:
-        out = industry.build_outputs()
+        out = industry.build_outputs(px, src=(px or {}).get("src"))
     except Exception as e:  # 업종 탭 문제로 RS 갱신 전체를 멈추지 않는다
         log.warning("업종 분석 자료를 만들지 못했습니다: %s", e)
         out = None
@@ -739,7 +790,7 @@ def write_industry(key: bytes | None) -> list[dict]:
     return index
 
 
-def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None) -> None:
+def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None, ind_px: dict | None = None) -> None:
     # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
     tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
     shutil.rmtree(tmpdir, ignore_errors=True)
@@ -756,7 +807,7 @@ def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None) 
     shutil.rmtree(CHART_DIR, ignore_errors=True)
     tmpdir.rename(CHART_DIR)
     log.info("일봉 파일 %d개: %s", len(charts) + len(extra_bins or {}), CHART_DIR)
-    data["ind"] = write_industry(key)
+    data["ind"] = write_industry(key, ind_px)
     OUT_JSON.parent.mkdir(exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     tmp = OUT_JSON.with_suffix(".tmp")
@@ -791,8 +842,8 @@ if __name__ == "__main__":
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
     try:
         enc_key()  # 비밀번호 설정이 잘못됐으면 오래 걸리는 수집 전에 멈춘다
-        charts, data, extra = build()
-        write(charts, clean(data), extra)
+        charts, data, extra, ind_px = build()
+        write(charts, clean(data), extra, ind_px)
     except Exception:
         log.exception("빌드 실패 — 기존 dashboard.html은 그대로 둡니다")
         sys.exit(1)

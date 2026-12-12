@@ -133,6 +133,166 @@ def _js_value(html: str, name: str):
 MKT = {"Y": "코스피", "K": "코스닥", "N": "비상장"}
 
 
+# ---------- 지도 주가 매일 갱신 ----------
+# 지도 원본의 P(종목별 1년 종가·52주 고저·시가총액)와 DT(날짜 목록)를 빌드 때 받은 최신 시세로 바꿔 쓴다.
+# 해외 기업의 시가총액은 원화 환산값이라 주가 변화율과 환율 변화율을 함께 곱한다.
+UNIT_FX = {"달러": "USD", "엔": "JPY", "유로": "EUR", "위안": "CNY", "홍콩달러": "HKD", "대만달러": "TWD",
+           "스위스프랑": "CHF", "펜스": "GBP", "스웨덴크로나": "SEK", "루피": "INR", "덴마크크로네": "DKK",
+           "싱가포르달러": "SGD", "호주달러": "AUD", "리얄": "SAR", "노르웨이크로네": "NOK", "즈워티": "PLN",
+           "헤알": "BRL"}
+
+
+def _span(html: str, name: str):
+    i = html.find(f"const {name}=")
+    if i < 0:
+        return None
+    start = i + len(name) + 7
+    obj, end = _dec.raw_decode(html, start)
+    return start, end, obj
+
+
+def _is_foreign(e: dict) -> bool:
+    return e.get("kr") == 0
+
+
+def price_targets(src: dict | None = None) -> tuple[set[str], set[str]]:
+    """지도에 주가가 있는 (국내 종목코드, 해외 Yahoo 티커)."""
+    src = src or read_sources() or {"maps": {}}
+    kr, intl = set(), set()
+    for html in src["maps"].values():
+        d, p = _span(html, "D"), _span(html, "P")
+        if not d or not p:
+            continue
+        for e in d[2]:
+            if not p[2].get(e["id"]):
+                continue
+            if _is_foreign(e):
+                intl.add(e["id"])
+            else:
+                kr.add(e.get("code") or e["id"])
+    return kr, intl
+
+
+def _rnd(v: float):
+    r = round(float(v), 2)
+    return int(r) if r == int(r) else r
+
+
+def _fx_at(s, day: str):
+    """day(YYYYMMDD) 또는 그 전 가장 가까운 날의 환율."""
+    import pandas as pd
+    s = s[s.index <= pd.Timestamp(day)]
+    return float(s.iloc[-1]) if len(s) else None
+
+
+def refresh_prices(html: str, px: dict) -> tuple[str, int]:
+    """px = {"kr": 코드→OHLC, "krcap": 코드→시총(억원), "intl": 티커→OHLC, "fx": 통화→원화 환율 시계열}."""
+    import pandas as pd
+    sd, sp, st = _span(html, "D"), _span(html, "P"), _span(html, "DT")
+    if not sd or not sp or not st or not st[2]:
+        return html, 0
+    D, P, DT = sd[2], sp[2], st[2]
+    flat = not isinstance(DT[0], list)  # 보안 지도는 모든 종목이 날짜 목록 하나를 같이 쓴다
+    if flat:
+        DT = [DT]
+        for p in P.values():
+            p["k"] = 0
+    n, done, latest = 0, set(), ""
+    for e in D:
+        p = P.get(e["id"])
+        if not p or not p.get("c") or e["id"] in done:  # 같은 기업이 지도에 두 번 나올 수 있다
+            continue
+        done.add(e["id"])
+        foreign = _is_foreign(e)
+        code = e["id"] if foreign else (e.get("code") or e["id"])
+        d = (px.get("intl" if foreign else "kr") or {}).get(code)
+        if d is None or len(d) < 2:
+            continue
+        old_dates = DT[p.get("k", 0)]
+        last = d.index[-1]
+        if last.strftime("%Y%m%d") < old_dates[-1]:
+            continue  # 받은 시세가 지도보다 오래됐으면 그대로 둔다
+        w = d[d.index > last - pd.DateOffset(years=1)]
+        new = {"c": [_rnd(v) for v in w["Close"]]}
+        # 고저가 없는 원본 항목은 1년 내내 거래정지였던 종목이다. 그 사이 값이 움직였으면 거래가 다시 된 것이다
+        if p.get("hi") or w["High"].max() > w["Low"].min():
+            new.update(hi=_rnd(w["High"].max()), hd=w["High"].idxmax().strftime("%Y%m%d"),
+                       lo=_rnd(w["Low"].min()), ld=w["Low"].idxmin().strftime("%Y%m%d"))
+        cap = None if foreign else (px.get("krcap") or {}).get(code)
+        if not cap and p.get("cap") and p["c"][-1]:
+            cap = p["cap"] * new["c"][-1] / p["c"][-1]
+            fx = (px.get("fx") or {}).get(UNIT_FX.get(p.get("u") or "", ""))
+            if foreign and fx is not None:
+                a, b = _fx_at(fx, old_dates[-1]), _fx_at(fx, last.strftime("%Y%m%d"))
+                if a and b:
+                    cap *= b / a
+        if cap:
+            new["cap"] = round(cap)
+        if p.get("u"):
+            new["u"] = p["u"]
+        new["_d"] = [x.strftime("%Y%m%d") for x in w.index]
+        P[e["id"]] = new
+        n += 1
+        latest = max(latest, new["_d"][-1])
+    if not n:
+        return html, 0
+    # 날짜 목록을 다시 모은다. 지도는 주가 길이가 날짜 목록보다 짧으면 1년 안에 상장한 종목으로 보므로,
+    # 상장한 지 얼마 안 된 종목은 같은 시장의 더 긴 날짜 목록(끝부분이 같은 것)에 붙인다
+    own = {k: tuple(p.pop("_d", None) or (DT[0][-len(p.get("c") or [0]):] if flat else DT[p.get("k", 0)]))
+           for k, p in P.items()}
+    longest = sorted(set(own.values()), key=len, reverse=True)
+    if flat:
+        # 날짜 목록이 하나뿐이라, 가장 긴 목록에 맞춰 중간에 빠진 날은 앞 값으로 채운다
+        master = longest[0]
+        for k, p in P.items():
+            t = own[k]
+            if t and master[-len(t):] != t and p.get("c"):
+                m = dict(zip(t, p["c"]))
+                c, last = [], None
+                for day in master:
+                    last = m.get(day, last)
+                    if last is not None:
+                        c.append(last)
+                p["c"] = c
+            p.pop("k", None)
+        dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+        for start, end, val in sorted([(sp[0], sp[1], dump(P)), (st[0], st[1], dump(list(master)))], reverse=True):
+            html = html[:start] + val + html[end:]
+        return restamp(html, latest), n
+    dts, idx = [], {}
+    for k, p in P.items():
+        t = own[k]
+        key = next((L for L in longest if len(L) >= len(t) and L[-len(t):] == t), t) if t else t
+        if key not in idx:
+            idx[key] = len(dts)
+            dts.append(list(key))
+        p["k"] = idx[key]
+    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+    for start, end, val in sorted([(sp[0], sp[1], dump(P)), (st[0], st[1], dump(dts))], reverse=True):
+        html = html[:start] + val + html[end:]
+    return restamp(html, latest), n
+
+
+def restamp(html: str, day: str) -> str:
+    """지도 안의 '언제 시세' 문구를 매일 갱신에 맞게 고친다. day = YYYYMMDD."""
+    if not day:
+        return html
+    d = f"{int(day[:4])}년 {int(day[4:6])}월 {int(day[6:])}일"
+    subs = [
+        (r"(국내 )?주가와 시가총액은 네이버 금융의 [^.<]*?(종가|시세)입니다\.",
+         lambda m: f"{m.group(1) or ''}주가와 시가총액은 네이버 금융의 {d} 종가이고 매일 장 마감 후 갱신합니다."),
+        (r"해외는 야후 파이낸스[^.<]*?입니다\.",
+         "해외는 야후 파이낸스의 거래소별 최근 종가입니다. 해외 시가총액은 지도를 만든 날 값에 그 뒤 주가와 환율 변화를 곱해 고칩니다."),
+        (r"환율은 (1달러|1유로|100엔)", r"지도를 만든 날 환율은 \1"),
+        (r"차트는 20\d\d년 \d{1,2}월 \d{1,2}일부터의 일별 종가", "차트는 최근 1년 일별 종가"),
+        (r"고정된 값이라 자동으로 갱신되지 않습니다\.", "실적과 기업 설명은 작성일 기준입니다."),
+        (r"시가총액입니다\(20\d\d년 [^)]*\)", f"시가총액입니다({d} 종가)"),
+    ]
+    for pat, rep in subs:
+        html = re.sub(pat, rep, html)
+    return html
+
+
 def extract(slug: str, title: str, label: str, html: str) -> dict:
     zones = dict(re.findall(r'data-z="(\w+)"[^>]*>\s*<h3>([^<]+)</h3>', html))
     D = _js_value(html, "D") or []
@@ -171,9 +331,9 @@ const h=()=>send({h:Math.ceil(document.documentElement.scrollHeight)});
 addEventListener('load',h);new ResizeObserver(h).observe(document.documentElement);})()</script>"""
 
 
-def build_outputs() -> tuple[list[dict], dict[str, bytes], bytes | None] | None:
-    """(탭 목록, slug→지도 묶음 JSON, 분석 글 JSON)."""
-    src = read_sources()
+def build_outputs(px: dict | None = None, src: dict | None = None) -> tuple[list[dict], dict[str, bytes], bytes | None] | None:
+    """(탭 목록, slug→지도 묶음 JSON, 분석 글 JSON). px가 있으면 지도 주가를 그 시세로 갱신한다."""
+    src = src or read_sources()
     if not src:
         return None
     index, files = [], {}
@@ -181,12 +341,19 @@ def build_outputs() -> tuple[list[dict], dict[str, bytes], bytes | None] | None:
         html = src["maps"].get(slug)
         if not html:
             continue
+        if px:
+            try:
+                html, _ = refresh_prices(html, px)
+            except Exception as e:  # 시세 갱신이 안 되면 지도 원본 값을 그대로 쓴다
+                print(f"{slug} 주가 갱신 실패: {e}", file=sys.stderr)
         meta = extract(slug, title, label, html)
         page = html.replace("</body>", INJECT + "</body>") if "</body>" in html else html + INJECT
         meta["html"] = page
         files[slug] = json.dumps(meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         index.append({"slug": slug, "label": label, "name": meta["name"], "n": len(meta["cos"]),
-                      "a": sum(1 for c in meta["cos"] if c.get("kr") and c.get("code") in src["ana"])})
+                      "a": sum(1 for c in meta["cos"] if c.get("kr") and c.get("code") in src["ana"]),
+                      # 업종 분석 탭 검색용: [id, 이름, 종목코드, 시장]
+                      "co": [[c["id"], c["n"], c.get("code") or "", c.get("m") or ""] for c in meta["cos"]]})
     ana = json.dumps(src["ana"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return index, files, ana
 
