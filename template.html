@@ -574,7 +574,8 @@ const chgTxt=(a,b)=>a==null||b==null?'–':a>0&&b<=0?'흑자전환':a<=0&&b>0?'�
 const cls=v=>v==null?'':v<0?'neg':'';
 const avg=(a,b)=>a==null||b==null?null:Math.round((a+b)/2);
 const rsLS=r=>r?{L:avg(r.sc_m6,r.sc_m12),S:avg(r.sc_m1,r.sc_m3)}:{};
-const rowOf=c=>c.code?byCode.get(c.code)||byCode.get(c.code.toUpperCase())||null:null;
+// 해외 종목 코드가 국내 종목코드와 겹치는 경우(예: 중국 000100)가 있어 상장 시장까지 맞을 때만 RS 행으로 본다
+const rowOf=c=>{if(!c.code)return null;const r=byCode.get(c.code)||byCode.get(c.code.toUpperCase());return r&&!!c.kr===isKR(r)?r:null};
 const capOf=(c,r)=>r&&isKR(r)&&r.cap!=null?r.cap:c.px?.cap??null;
 const priceOf=c=>c.px?.now??null;
 const dDate=d=>d?`${String(d).slice(0,4)}.${String(d).slice(4,6)}.${String(d).slice(6,8)}`:'';
@@ -658,7 +659,7 @@ async function openCo(m,id){
     `<p class="co-src">자료: ${esc(m.name)}(${esc(m.note.replace(/\s+/g,' ').slice(0,80))}${m.note.length>80?'…':''})${r?`, RS 현황 ${esc(DATA.asof.kr)} 종가`:''}. 자동 진단은 숫자로만 만든 문장이고 투자 권유가 아닙니다.</p>`;
   if(co.hidden){co.hidden=false;document.body.classList.add('co-open')}
   coP.scrollTop=0;coP.querySelector('.co-x').focus({preventScroll:true});
-  loadAna().then(a=>{if(coCur?.id!==id)return;const t=c.code&&a[c.code],el=document.getElementById('coAna');if(!el)return;
+  loadAna().then(a=>{if(coCur?.id!==id)return;const t=c.code&&c.kr&&a[c.code],el=document.getElementById('coAna');if(!el)return;
     el.innerHTML=t?md(t):'<p class="co-none">서술형 분석 대상(시가총액 1조원 이상 또는 업종 상위 10위)이 아니거나 아직 작성 전입니다. 위의 기업 개요와 아래 자동 진단·실적을 참고하세요.</p>'});
   if(r)loadChart(c.code).then(d=>{if(coCur?.id!==id)return;const el=document.getElementById('coCh');if(el)el.innerHTML=coChart(r,d,Math.max(300,Math.round(el.clientWidth)))})
     .catch(()=>{const el=document.getElementById('coCh');if(el&&coCur?.id===id)el.innerHTML='<p class="co-none">차트를 불러오지 못했습니다.</p>'});

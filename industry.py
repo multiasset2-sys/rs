@@ -186,7 +186,7 @@ def build_outputs() -> tuple[list[dict], dict[str, bytes], bytes | None] | None:
         meta["html"] = page
         files[slug] = json.dumps(meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         index.append({"slug": slug, "label": label, "name": meta["name"], "n": len(meta["cos"]),
-                      "a": sum(1 for c in meta["cos"] if c.get("code") in src["ana"])})
+                      "a": sum(1 for c in meta["cos"] if c.get("kr") and c.get("code") in src["ana"])})
     ana = json.dumps(src["ana"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return index, files, ana
 
