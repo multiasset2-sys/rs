@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import base64
+from fractions import Fraction
 import csv
 import gzip
 import hashlib
@@ -279,6 +280,65 @@ def yahoo_prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
                 out[t] = sub
     log.info("Yahoo 주가 %d/%d 종목 수신", len(out), len(tickers))
     return out
+
+
+def kr_adjust(kr: list[dict], krp: dict[str, pd.DataFrame]) -> None:
+    """액면분할·병합·무상증자·감자를 네이버가 아직 반영하지 않은 경우를 찾아 수정주가로 고친다.
+    가격은 네이버 값을 그대로 쓰고, 가격제한폭을 넘는 불가능한 하루 등락이 있을 때만 Yahoo 수정주가와 비교해 이전 가격을 고친다."""
+    # 하루 등락이 가격제한폭을 넘은 날이 있는 종목만 Yahoo와 비교한다(요청 수를 줄여 Yahoo 차단을 피함)
+    sus = {c for c, d in krp.items() if d is not None and len(d) > 1 and (d["Close"].pct_change().abs() > 0.305).any()}
+    tick = {r["c"]: r["c"] + (".KS" if r["m"] == "KOSPI" else ".KQ") for r in kr if r["c"] in sus}
+    if not tick:
+        return
+    log.info("가격제한폭을 넘는 하루 등락이 있는 한국 종목 %d개를 Yahoo 수정주가와 비교", len(tick))
+    try:
+        yp = yahoo_prices(list(tick.values()))
+    except Exception as e:
+        log.warning("수정주가 비교용 Yahoo 시세를 받지 못해 원본 가격을 씁니다: %s", e)
+        return
+    fixed = []
+    for c, t in tick.items():
+        y, d = yp.get(t), krp[c]
+        if y is None or d is None or len(d) < 2:
+            continue
+        yc = y["Close"].copy()
+        yc.index = (yc.index.tz_localize(None) if yc.index.tz is not None else yc.index).normalize()
+        yc = yc[~yc.index.duplicated(keep="last")]
+        nc = d["Close"]
+        common = nc.index.intersection(yc.index)
+        if len(common) < 30:
+            continue
+        ratio = (yc[common] / nc[common]).replace([np.inf, -np.inf], np.nan).dropna()
+        ratio = ratio[ratio > 0]
+        # 네이버는 보통 수정주가를 반영해 두지만, 권리 변동 당일 등 아직 안 고친 때가 있다.
+        # 그런 날은 하루 등락이 가격제한폭(±30%)을 넘어 정상 거래로는 나올 수 없는 값이 된다.
+        # 그런 날만 골라, Yahoo가 그날 정상 범위로 움직였으면 Yahoo÷네이버 비율의 변화만큼 이전 가격을 고친다.
+        # (Yahoo 한국 종가는 날마다 몇 % 흔들리므로 앞뒤 5거래일 중간값끼리 비교한다)
+        lr = np.log(ratio.to_numpy())
+        pos = {dt: i for i, dt in enumerate(ratio.index)}
+        rr = nc.pct_change()
+        events = []
+        for dt, r in rr[rr.abs() > 0.305].items():
+            i = pos.get(dt)
+            if i is None or i < 1:
+                continue
+            jump = float(np.exp(np.median(lr[i:i + 5]) - np.median(lr[max(0, i - 5):i])))
+            adj = (1 + r) * jump - 1          # 고친 뒤 그날 등락
+            if abs(jump - 1) > 0.15 and abs(adj) <= 0.32:
+                # 병합 4:1, 무증 1:1처럼 딱 떨어지는 비율에 2% 안으로 가까우면 그 값을 쓴다
+                nice = float(Fraction(1 / jump).limit_denominator(20))
+                if nice > 0 and abs(nice * jump - 1) < 0.02:
+                    jump = 1 / nice
+                events.append((dt, jump))
+        if not events:
+            continue
+        f = pd.Series(1.0, index=d.index)
+        for dt, sv in events:
+            f[f.index < dt] /= sv          # 이전 가격 × (이전 비율 ÷ 이후 비율)
+        for col in ("Open", "High", "Low", "Close"):
+            d[col] = d[col] * f
+        fixed.append(f"{c}({', '.join(dt.strftime('%m/%d') + f' ×{1/sv:.3g}' for dt, sv in events)})")
+    log.info("수정주가 반영 %d종목: %s", len(fixed), " ".join(fixed[:40]) + (" …" if len(fixed) > 40 else ""))
 
 
 def naver_us_fill(us: list[dict], px: dict[str, pd.DataFrame], days: int = 20) -> None:
@@ -561,6 +621,7 @@ def build() -> tuple[dict, dict, dict[str, bytes]]:
     last_us = None if prev else idx["^GSPC"].index[-1]
 
     krp = {c: closed_only(d, *KR_CLOSE) for c, d in kr_prices([r["c"] for r in kr]).items()}
+    kr_adjust(kr, krp)
     usp = {} if prev else yahoo_prices([r["y"] for r in us])
     if usp:
         naver_us_fill(us, usp)
