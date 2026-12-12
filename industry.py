@@ -198,6 +198,7 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
         for p in P.values():
             p["k"] = 0
     n, done, latest = 0, set(), ""
+    old_cap = {k: v.get("cap") for k, v in P.items()}  # 요약 문장 숫자를 맞추는 데 쓴다
     for e in D:
         p = P.get(e["id"])
         if not p or not p.get("c") or e["id"] in done:  # 같은 기업이 지도에 두 번 나올 수 있다
@@ -258,7 +259,7 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
         dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
         for start, end, val in sorted([(sp[0], sp[1], dump(P)), (st[0], st[1], dump(list(master)))], reverse=True):
             html = html[:start] + val + html[end:]
-        return restamp(html, latest), n
+        return resum(restamp(html, latest), D, old_cap, P), n
     dts, idx = [], {}
     for k, p in P.items():
         t = own[k]
@@ -270,7 +271,89 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     for start, end, val in sorted([(sp[0], sp[1], dump(P)), (st[0], st[1], dump(dts))], reverse=True):
         html = html[:start] + val + html[end:]
-    return restamp(html, latest), n
+    return resum(restamp(html, latest), D, old_cap, P), n
+
+
+# 요약 문장의 '국내 상장사 시가총액 합계'에서 지도를 만들 때 직접 뺀 기업 (지도 slug 대신 문장 속 표현으로 찾는다)
+SUM_EXCLUDE = {
+    "함정을 짓는 조선사와 다른 사업이 본업인 회사를 빼면": ["HD현대중공업", "한화오션", "HJ중공업", "대한항공", "SNT모티브", "풍산"],
+}
+
+
+def _eok_text(v: float, whole: bool = False) -> str:
+    """억원 값을 지도 요약 문장 표기로: 10조 이상·합계는 정수 조, 1조~10조는 소수 한 자리, 1조 미만은 억."""
+    if v >= 1e5 or (whole and v >= 1e4):
+        return f"{round(v / 1e4):,}조원"
+    if v >= 1e4:
+        return f"{v / 1e4:.1f}조원"
+    return f"{round(v):,}억원"
+
+
+def _num(txt: str, unit: str) -> float:
+    x = float(txt.replace(",", ""))
+    return x * 1e4 if unit == "조" else x
+
+
+def resum(html: str, D: list, old_cap: dict, P: dict) -> str:
+    """<p id="sum"> 요약 문장 속 시가총액·합계·비중을 새 시세로 바꾼다.
+    원래 숫자가 지도 원본 시가총액으로 다시 계산되는 경우에만 바꾸고, 아니면 그대로 둔다."""
+    import html as H
+    m = re.search(r'(<p id="sum">)(.*?)(</p>)', html, re.S)
+    if not m or not m.group(2).strip() or "<" in m.group(2):
+        return html
+    t = H.unescape(m.group(2))
+    new_cap = {k: (v.get("cap") if isinstance(v, dict) else None) for k, v in P.items()}
+    byname = {}
+    for e in D:
+        if old_cap.get(e["id"]) and new_cap.get(e["id"]):
+            byname.setdefault(e["n"], e)
+
+    # 1) 기업명(56조원), 기업명이 78조원, 기업명은 …
+    def one(mo):
+        e = byname.get(mo.group(1))
+        if not e:
+            return mo.group(0)
+        old = old_cap[e["id"]]
+        stated = _num(mo.group(3), mo.group(4))
+        if abs(stated - old) > max(old * 0.06, 50):  # 원래 숫자가 원본 시총과 다르면 손대지 않는다
+            return mo.group(0)
+        return f"{mo.group(1)}{mo.group(2)}{_eok_text(new_cap[e['id']])}"
+
+    names = sorted(byname, key=len, reverse=True)
+    if names:
+        pat = "(" + "|".join(re.escape(x) for x in names) + r")(\(|이 |가 |은 |는 )(\d[\d,]*(?:\.\d+)?)(조|억)원"
+        t = re.sub(pat, one, t)
+
+    # 2) 국내 상장사 시가총액은 모두 98조원이고 A, B, C 세 곳이 46%를 차지
+    mo = re.search(r"시가총액은 모두 ([\d,]+)조원이고 (.+?) (두|세|네|다섯) 곳이 (\d+)%", t)
+    if mo:
+        stated_tot, stated_pct = int(mo.group(1).replace(",", "")), int(mo.group(4))
+        top_names = mo.group(2).split(", ")
+        seen, dom = set(), []
+        for e in D:
+            if e.get("kr") == 0 or e.get("m") in ("비상장", "N") or e["id"] in seen or not old_cap.get(e["id"]):
+                continue
+            seen.add(e["id"])
+            dom.append(e)
+        excl = set(re.findall(r"(\S+?)[을를] 뺀", t))
+        for phrase, lst in SUM_EXCLUDE.items():
+            if phrase in t:
+                excl |= set(lst)
+        for group in ([e for e in dom if e["n"] not in excl], dom):
+            ids = {e["n"]: e["id"] for e in group}
+            if not all(n in ids for n in top_names):
+                continue
+            o_tot = sum(old_cap[e["id"]] for e in group)
+            o_top = sum(old_cap[ids[n]] for n in top_names)
+            if round(o_tot / 1e4) != stated_tot or abs(round(o_top / o_tot * 100) - stated_pct) > 1:
+                continue
+            cap = lambda i: new_cap.get(i) or old_cap[i]
+            n_tot = sum(cap(e["id"]) for e in group)
+            n_top = sum(cap(ids[n]) for n in top_names)
+            t = (t[:mo.start()] + f"시가총액은 모두 {round(n_tot / 1e4):,}조원이고 {mo.group(2)} {mo.group(3)} 곳이 "
+                 f"{round(n_top / n_tot * 100)}%" + t[mo.end():])
+            break
+    return html[:m.start(2)] + t.replace("<", "&lt;").replace(">", "&gt;") + html[m.end(2):]
 
 
 def restamp(html: str, day: str) -> str:
