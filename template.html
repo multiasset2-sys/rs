@@ -96,9 +96,6 @@ tr.grp b{font-size:16px;font-weight:700;letter-spacing:-.02em}tr.grp .n{color:va
 tr.grp .bm{color:var(--mute);font-size:11.5px;margin-left:14px}
 tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .empty td{height:100px;text-align:center;color:var(--mute)}
-.more{display:flex;justify-content:center;gap:10px;align-items:center;margin:12px 0;color:var(--mute);font-size:12px}
-.more button{font:inherit;font-size:12px;padding:6px 16px;min-height:32px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.more button:hover{border-color:var(--navy)}
 .note{color:var(--mute);font-size:12px;margin:6px 0 0;line-height:1.65}
 #pop{position:fixed;z-index:50;width:min(860px,calc(100vw - 24px));background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:12px 14px 8px;pointer-events:none}
 #pop.pin{pointer-events:auto;box-shadow:0 10px 34px rgba(0,0,0,.2)}
@@ -169,7 +166,6 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
     <div class="map-tip" id="mapTip" hidden></div>
   </section>
   <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
-  <div class="more" id="more"></div>
   <p class="note">종목명이나 3개월 차트에 마우스를 올리면 6개월 일봉 차트가 크게 뜹니다. 3개월 차트를 누르면 큰 차트가 고정되고, 고정된 차트를 드래그하면 그 기간의 수익률(종가 기준)이 나옵니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
   업종: 한국은 네이버 증권 업종(WICS 기준)을 짧게 줄여 표시하고(예: 반도체와반도체장비 → 반도체, 전기제품 → 2차전지·전기제품), 마우스를 올리면 원래 이름이 보입니다. 미국은 네이버 증권 업종, ETF는 투자 테마입니다.<br>
   RS는 상장 시장 지수 대비 성과입니다. 코스피 종목은 코스피, 코스닥 종목은 코스닥, S&amp;P500 종목과 미국 ETF는 S&amp;P500과 비교합니다. 지수 대비 % = (1+종목 수익률) ÷ (1+지수 수익률) − 1, 순위 점수는 같은 탭 안에서 이 값을 1~99로 매긴 것입니다. 기간은 거래일 기준(1주 5일, 1개월 21일, 3개월 63일, 6개월 126일, 12개월 252일)입니다.<br>
@@ -207,9 +203,8 @@ const bmOf=r=>r.m==='KOSPI'?'KOSPI':r.m==='KOSDAQ'?'KOSDAQ':'SPX';
 const naverUrl=r=>!r.nv?'https://search.naver.com/search.naver?query='+encodeURIComponent(r.n+' 주가'):isKR(r)?'https://finance.naver.com/item/main.naver?code='+encodeURIComponent(r.nv):'https://stock.naver.com/worldstock/'+r.nv.split('/').map(encodeURIComponent).join('/');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const PHR={'주도':5,'개선':4,'중립':3,'약화':2,'부진':1};
-const PAGE=100;
 const st={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
-let tab='kr',sk='sc_m3',dir=-1,q='',mode='score',shown=PAGE,capMin=0,maOnly=false,secSel='';
+let tab='kr',sk='sc_m3',dir=-1,q='',mode='score',capMin=0,maOnly=false,secSel='';
 try{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h))tab=h}catch(_){}
 try{const s=JSON.parse(st.get('rs-view2')||'{}');if(s.sk){sk=s.sk;dir=s.dir}if(s.mode)mode=s.mode;maOnly=!!s.maOnly}catch(_){}
 const save=()=>st.set('rs-view2',JSON.stringify({sk,dir,mode,maOnly}));
@@ -279,9 +274,8 @@ function body(){
   const val=r=>key==='ph'?PHR[r.ph]:r[key];
   list=[...list].sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
     const c=typeof x==='string'?x.localeCompare(y,'ko'):x-y;return c*dir||((b.rs_m3??-1e9)-(a.rs_m3??-1e9))});
-  const page=list.slice(0,shown);
   const grp=`<tr class="grp"><td colspan="18"><b>${esc(t.name)}</b><span class="n">${total.toLocaleString()}종${list.length!==total?` 중 ${list.length.toLocaleString()}종`:''}</span><span class="bm" title="기준 지수 수익률(%)">${esc(bmLine(t))}</span></td><td class="cnt" title="200일선 위 / 전체">${pass}/${total}</td></tr>`;
-  const html=page.map(r=>{
+  const html=list.map(r=>{
     const us=!isKR(r);
     const ma=r.ma==null?'<td class="ma na">—</td>':`<td class="ma ${r.ma?'pass':'fail'}" title="200일선 대비 ${r.gap>0?'+':''}${r.gap}%">${r.ma?'PASS':'FAIL'}</td>`;
     return `<tr class="${us?'us':''}" data-c="${esc(r.c)}"><td class="c-code sticky1">${esc(r.c)}</td><td class="c-name sticky2" title="${esc(r.n)} · 네이버 증권 열기"><a href="${esc(naverUrl(r))}" target="_blank" rel="noopener" class="nm">${esc(r.n)}</a></td>`+
@@ -291,8 +285,6 @@ function body(){
     `<td class="ph"><span class="badge ${phCls(r.ph)}">${esc(r.ph)}</span></td>`+
     RETK.map(([k,,c])=>retCell(r[k],c)).join('')+ma+'</tr>'}).join('');
   document.getElementById('tb').innerHTML=grp+(html||`<tr class="empty"><td colspan="19">조건에 맞는 종목이 없습니다.</td></tr>`);
-  const m=document.getElementById('more');
-  m.innerHTML=list.length>shown?`<span>${shown.toLocaleString()} / ${list.length.toLocaleString()}</span><button type="button" id="more1">100개 더 보기</button><button type="button" id="moreAll">모두 보기</button>`:'';
 }
 function tabs(){document.getElementById('tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" data-t="${t.id}" aria-selected="${t.id===tab}">${t.name}</button>`).join('')}
 function secOpts(){const cnt=new Map();for(const r of groups[T().id])if(r.s)cnt.set(r.s,(cnt.get(r.s)||0)+1);if(secSel&&!cnt.has(secSel))secSel='';
@@ -474,32 +466,34 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
     lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
   document.getElementById('maOnly').checked=maOnly;
   prep();render();
-  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;shown=PAGE;capMin=0;secSel='';mapSel=null;hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
+  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;capMin=0;secSel='';mapSel=null;hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
   document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;sk=sk.replace(/^(rs|sc)_/,mode==='score'?'sc_':'rs_');save();render()});
-  const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m','s'].includes(k)?1:-1}shown=PAGE;save();head();body()};
+  const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m','s'].includes(k)?1:-1}save();head();body()};
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawMap();setHH()},120)});if(document.fonts)document.fonts.ready.then(()=>{drawMap();setHH()});
   const mapSvg=document.getElementById('mapSvg');
-  mapSvg.addEventListener('click',e=>{const g=e.target.closest('.md');mapSel=g&&g.dataset.s!==mapSel?g.dataset.s:null;drawMap();mapTip(e)});
+  mapSvg.addEventListener('click',e=>{const g=e.target.closest('.md'),prev=mapSel;mapSel=g&&g.dataset.s!==mapSel?g.dataset.s:null;
+    // 지도에서 고른 업종으로 표를 걸러 둔 상태에서 선택을 풀거나 바꾸면 표도 전체로 돌린다
+    if(secSel&&secSel===prev&&mapSel!==prev){secSel='';secOpts();body()}
+    drawMap();mapTip(e)});
   mapSvg.addEventListener('pointermove',mapTip);mapSvg.addEventListener('pointerleave',()=>{document.getElementById('mapTip').hidden=true});
   document.getElementById('mapTg').addEventListener('click',()=>{st.set('rs-map',st.get('rs-map')==='0'?'1':'0');drawMap();setHH()});
-  document.getElementById('mapInfo').addEventListener('click',e=>{if(e.target.id!=='mapFilter'||!mapSel)return;secSel=mapSel;shown=PAGE;secOpts();body();
+  document.getElementById('mapInfo').addEventListener('click',e=>{if(e.target.id!=='mapFilter'||!mapSel)return;secSel=mapSel;secOpts();body();
     document.querySelector('.scroll').scrollIntoView({behavior:'smooth',block:'start'})});
   const thead=document.getElementById('th');
   thead.addEventListener('click',e=>{const th=e.target.closest('th.s');if(th)sortBy(th.dataset.k)});
   thead.addEventListener('keydown',e=>{const th=e.target.closest('th.s');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th.dataset.k)}});
-  document.getElementById('q').addEventListener('input',e=>{q=e.target.value.trim();shown=PAGE;body()});
-  document.getElementById('cap').addEventListener('change',e=>{capMin=+e.target.value;shown=PAGE;body()});
-  document.getElementById('sec').addEventListener('change',e=>{secSel=e.target.value;shown=PAGE;body()});
-  document.getElementById('maOnly').addEventListener('change',e=>{maOnly=e.target.checked;shown=PAGE;save();body()});
-  document.getElementById('more').addEventListener('click',e=>{if(e.target.id==='more1')shown+=PAGE;else if(e.target.id==='moreAll')shown=1e9;else return;body()});
-  window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h)){tab=h;shown=PAGE;render()}});
+  document.getElementById('q').addEventListener('input',e=>{q=e.target.value.trim();body()});
+  document.getElementById('cap').addEventListener('change',e=>{capMin=+e.target.value;body()});
+  document.getElementById('sec').addEventListener('change',e=>{secSel=e.target.value;body()});
+  document.getElementById('maOnly').addEventListener('change',e=>{maOnly=e.target.checked;save();body()});
+  window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h)){tab=h;render()}});
   const tb=document.getElementById('tb');
   // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
   const HOVER='td.spark,td.c-name';
   tb.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||pinned())return;const cell=e.target.closest(HOVER);if(!cell)return;if(popCode===cell.parentElement.dataset.c&&!pop.hidden){clearTimeout(popTimer);return}clearTimeout(popTimer);popTimer=setTimeout(()=>showPop(cell,e),cell.classList.contains('spark')?90:160)});
   tb.addEventListener('pointerout',e=>{if(e.pointerType==='touch'||pinned())return;const cell=e.target.closest(HOVER);if(cell&&!cell.contains(e.relatedTarget))hidePop()});
   tb.addEventListener('click',e=>{
-    const sb=e.target.closest('button.sb');if(sb){secSel=sb.dataset.s;shown=PAGE;secOpts();body();return}
+    const sb=e.target.closest('button.sb');if(sb){secSel=sb.dataset.s;secOpts();body();return}
     if(e.target.closest('a.nm'))return; // 네이버 종목 페이지는 링크 그대로 새 탭에서 열린다
     const cell=e.target.closest('td.spark');if(!cell)return;e.stopPropagation();clearTimeout(popTimer);
     if(pinned()&&popCode===cell.parentElement.dataset.c)hidePop();else showPop(cell,null,true)});
