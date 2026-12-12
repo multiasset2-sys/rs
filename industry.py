@@ -1,0 +1,217 @@
+"""업종 분석 탭 자료.
+
+업종 지도 HTML(Claude 대화에서 만든 것)과 종목별 서술형 분석(마크다운)을 사이트에 싣는다.
+저장소가 공개라 원본은 커밋하지 않는다.
+
+  industry/src/<slug>.html   업종 지도 원본 (커밋 안 함)
+  analysis/<종목코드>.md      서술형 분석 원본 (커밋 안 함)
+  industry/pack.enc          위 둘을 콘텐츠 키로 암호화한 묶음 (커밋함)
+
+콘텐츠 키는 이 Mac의 ~/.config/rs-dashboard/content.key 와 GitHub Secret RS_CONTENT_KEY 에 같은 값으로 둔다.
+빌드(build.py)는 묶음을 풀어 사이트 비밀번호로 다시 암호화해 ind/ 폴더에 쓴다.
+
+  python industry.py import ~/Downloads/산업\\ 맵   지도 원본을 industry/src 로 복사
+  python industry.py pack                          원본과 분석 글을 industry/pack.enc 로 묶기
+  python industry.py check                         지도마다 기업 수·분석 글 수 확인
+"""
+from __future__ import annotations
+
+import base64
+import gzip
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+ROOT = Path(__file__).resolve().parent
+SRC_DIR = ROOT / "industry" / "src"
+ANA_DIR = ROOT / "analysis"
+PACK = ROOT / "industry" / "pack.enc"
+KEY_FILE = Path.home() / ".config" / "rs-dashboard" / "content.key"
+
+# (slug, 지도 파일 제목, 탭에 쓰는 짧은 이름) — 이 순서대로 탭에 놓인다
+MAPS = [
+    ("semi", "반도체", "반도체"),
+    ("battery", "2차전지", "2차전지"),
+    ("auto", "자동차", "자동차"),
+    ("ship", "조선", "조선"),
+    ("defense", "방산과 우주항공", "방산·우주"),
+    ("machine", "기계와 로봇", "기계·로봇"),
+    ("power", "전력과 에너지", "전력·에너지"),
+    ("constr", "건설과 건자재", "건설·건자재"),
+    ("steel", "철강", "철강"),
+    ("chem", "화학", "화학"),
+    ("display", "디스플레이", "디스플레이"),
+    ("elec", "전자부품과 가전", "전자부품·가전"),
+    ("security", "국내 보안", "보안"),
+    ("internet", "인터넷과 소프트웨어", "인터넷·SW"),
+    ("game", "게임", "게임"),
+    ("telecom", "통신", "통신"),
+    ("media", "엔터테인먼트와 미디어", "엔터·미디어"),
+    ("pharma", "제약바이오", "제약바이오"),
+    ("medical", "의료기기와 헬스케어", "의료기기·헬스케어"),
+    ("cosmetic", "화장품", "화장품"),
+    ("food", "음식료", "음식료"),
+    ("fashion", "의류와 패션", "의류·패션"),
+    ("retail", "유통", "유통"),
+    ("travel", "여행과 레저", "여행·레저"),
+    ("transport", "운송", "운송"),
+    ("finance", "금융", "금융"),
+    ("holding", "지주회사와 종합상사", "지주·상사"),
+    ("etc", "교육 환경 제지와 그 밖의 업종", "교육·환경·기타"),
+]
+
+
+# ---------- 콘텐츠 키 ----------
+def content_key() -> bytes | None:
+    v = os.environ.get("RS_CONTENT_KEY", "").strip()
+    if not v and KEY_FILE.exists():
+        v = KEY_FILE.read_text().strip()
+    return base64.b64decode(v) if v else None
+
+
+def _seal(key: bytes, raw: bytes) -> bytes:
+    nonce = os.urandom(12)
+    return nonce + AESGCM(key).encrypt(nonce, gzip.compress(raw, 9), None)
+
+
+def _open(key: bytes, blob: bytes) -> bytes:
+    return gzip.decompress(AESGCM(key).decrypt(blob[:12], blob[12:], None))
+
+
+# ---------- 원본 모으기 ----------
+def read_sources() -> dict | None:
+    """지도 원본과 분석 글. 로컬 원본이 있으면 그것을, 없으면 암호화 묶음을 푼다."""
+    if SRC_DIR.exists() and any(SRC_DIR.glob("*.html")):
+        maps = {p.stem: p.read_text(encoding="utf-8") for p in SRC_DIR.glob("*.html")}
+        ana = {p.stem: p.read_text(encoding="utf-8") for p in ANA_DIR.glob("*.md")} if ANA_DIR.exists() else {}
+        return {"maps": maps, "ana": ana}
+    key = content_key()
+    if PACK.exists() and key:
+        return json.loads(_open(key, PACK.read_bytes()))
+    return None
+
+
+def import_maps(folder: Path) -> None:
+    SRC_DIR.mkdir(parents=True, exist_ok=True)
+    for slug, title, _ in MAPS:
+        f = folder / f"{title} 기업 지도.html"
+        if f.exists():
+            shutil.copyfile(f, SRC_DIR / f"{slug}.html")
+            print(f"복사 {title} → {slug}.html")
+        else:
+            print(f"없음 {f.name}")
+
+
+def pack() -> None:
+    key = content_key()
+    if not key:
+        raise SystemExit(f"콘텐츠 키가 없습니다: {KEY_FILE}")
+    src = read_sources()
+    if not src or not src["maps"]:
+        raise SystemExit("industry/src 에 지도 원본이 없습니다")
+    raw = json.dumps(src, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    PACK.write_bytes(_seal(key, raw))
+    print(f"묶음 저장: 지도 {len(src['maps'])}개, 분석 글 {len(src['ana'])}개, {PACK.stat().st_size/1e6:.1f}MB")
+
+
+# ---------- 지도에서 기업 자료 뽑기 ----------
+_dec = json.JSONDecoder()
+
+
+def _js_value(html: str, name: str):
+    i = html.find(f"const {name}=")
+    if i < 0:
+        return None
+    return _dec.raw_decode(html, i + len(name) + 7)[0]
+
+
+MKT = {"Y": "코스피", "K": "코스닥", "N": "비상장"}
+
+
+def extract(slug: str, title: str, label: str, html: str) -> dict:
+    zones = dict(re.findall(r'data-z="(\w+)"[^>]*>\s*<h3>([^<]+)</h3>', html))
+    D = _js_value(html, "D") or []
+    P = _js_value(html, "P") or {}
+    DT = _js_value(html, "DT") or []
+    key = re.search(r'<p class="key">(.*?)</p>', html, re.S)
+    cos = []
+    for e in D:
+        m = MKT.get(e.get("m"), e.get("m") or "")
+        kr = e.get("kr")
+        if kr is None:
+            kr = 1
+        code = e.get("code") or ""
+        c = {k: e.get(k) for k in ("id", "n", "z", "al", "k", "ceo", "est", "hq", "web", "d", "t", "st", "mix",
+                                   "r", "o", "p", "qr", "qo", "qp", "hf") if e.get(k) not in (None, "", [])}
+        c.update(code=code, m=m, kr=1 if kr else 0,
+                 yl=e.get("yl") or ["2025", "2024", "2023"], ql=e.get("ql") or ["26.3분기", "25.3분기"])
+        p = P.get(e["id"])
+        if p and p.get("c"):
+            s = p["c"]
+            dts = DT[p.get("k", 0)] if DT and isinstance(DT[0], list) else DT
+            px = {"cap": p.get("cap"), "now": s[-1], "u": p.get("u") or "원", "asof": dts[-1] if dts else None}
+            if p.get("hi"):
+                px.update(hi=p["hi"], lo=p["lo"], ret=round((s[-1] / s[0] - 1) * 100, 1) if s[0] else None)
+            c["px"] = px
+        cos.append(c)
+    return {"slug": slug, "name": f"{title} 기업 지도", "label": label, "zones": zones, "cos": cos,
+            "note": re.sub(r"<[^>]+>", "", key.group(1)) if key else ""}
+
+
+# 지도 안에 넣는 코드: 기업 버튼을 누르면 바깥 페이지에 알리고, 높이를 맞추며, 지도 자체의 하단 상세 칸은 숨긴다
+INJECT = """<style>#dock,.dock{display:none!important}body{padding-bottom:8px}</style>
+<script>(()=>{const send=m=>parent.postMessage(Object.assign({rsind:1},m),'*');
+addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)send({id:b.dataset.id})},true);
+const h=()=>send({h:Math.ceil(document.documentElement.scrollHeight)});
+addEventListener('load',h);new ResizeObserver(h).observe(document.documentElement);})()</script>"""
+
+
+def build_outputs() -> tuple[list[dict], dict[str, bytes], bytes | None] | None:
+    """(탭 목록, slug→지도 묶음 JSON, 분석 글 JSON)."""
+    src = read_sources()
+    if not src:
+        return None
+    index, files = [], {}
+    for slug, title, label in MAPS:
+        html = src["maps"].get(slug)
+        if not html:
+            continue
+        meta = extract(slug, title, label, html)
+        page = html.replace("</body>", INJECT + "</body>") if "</body>" in html else html + INJECT
+        meta["html"] = page
+        files[slug] = json.dumps(meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        index.append({"slug": slug, "label": label, "name": meta["name"], "n": len(meta["cos"]),
+                      "a": sum(1 for c in meta["cos"] if c.get("code") in src["ana"])})
+    ana = json.dumps(src["ana"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return index, files, ana
+
+
+def check() -> None:
+    out = build_outputs()
+    if not out:
+        raise SystemExit("원본도 묶음도 없습니다")
+    index, files, _ = out
+    for it in index:
+        m = json.loads(files[it["slug"]])
+        nz = sum(1 for c in m["cos"] if c["z"] not in m["zones"])
+        print(f"{it['label']:<12} 기업 {it['n']:>4}  분석 글 {it['a']:>3}  분야 {len(m['zones'])}  분야 이름 못 찾음 {nz}")
+    missing = [t for s, t, _ in MAPS if s not in {i["slug"] for i in index}]
+    if missing:
+        print("빠진 지도:", ", ".join(missing))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "import":
+        import_maps(Path(sys.argv[2]).expanduser())
+    elif cmd == "pack":
+        pack()
+    elif cmd == "check":
+        check()
+    else:
+        print(__doc__)

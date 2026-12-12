@@ -145,10 +145,75 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .map-tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 9px;font-size:12px;z-index:5;white-space:nowrap;line-height:1.5}
 .map-tip b{font-size:13px}
 @media(max-width:600px){.tabs button{padding:6px 14px}.tools{width:100%}#q{flex:1 1 140px;width:auto}.c-name{width:140px;min-width:140px;max-width:140px}}
+/* 상단 탭: RS 현황 / 업종 분석 */
+.gnav{display:flex;gap:4px;align-items:center;background:var(--navy);border-radius:6px;padding:5px;margin-bottom:18px}
+.gnav button{font:inherit;font-size:14px;font-weight:600;color:#c9d3e3;background:none;border:0;border-radius:4px;padding:8px 18px;cursor:pointer;min-height:38px}
+.gnav button:hover{color:#fff}
+.gnav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+#vRs[hidden],#vInd[hidden]{display:none}
+/* 업종 분석 */
+.itabs{display:flex;flex-wrap:wrap;gap:0 2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.itabs button{font:inherit;font-size:14px;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:9px 11px 7px;cursor:pointer;min-height:40px;white-space:nowrap}
+.itabs button:hover{color:var(--ink)}
+.itabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--navy)}
+.itabs small{font-size:11px;color:var(--mute);font-weight:400;margin-left:4px}
+.ind-hint{color:var(--mute);font-size:13px;margin:18px 0}
+.ind-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:8px}
+.ind-h b{font-size:15px}.ind-h span{color:var(--mute);font-size:12px}
+#indFrame{display:block;width:100%;height:900px;border:1px solid var(--line);border-radius:6px;background:var(--head)}
+.msg{color:var(--mute);font-size:13px;padding:24px 0}
+/* 종목 분석 팝업 */
+#co{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:3vh 12px}
+#co[hidden]{display:none}
+.co-bg{position:absolute;inset:0;background:rgba(10,14,22,.45)}
+.co-p{position:relative;width:min(1040px,100%);max-height:94vh;overflow:auto;background:var(--bg);border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:20px 24px 24px;font-size:14px;line-height:1.6;overscroll-behavior:contain}
+body.co-open{overflow:hidden}
+.co-h{display:flex;align-items:flex-start;gap:12px;position:sticky;top:-20px;background:var(--bg);padding:2px 0 10px;margin-top:-2px;z-index:2;border-bottom:1px solid var(--line)}
+.co-h h2{font-size:22px;margin:0;letter-spacing:-.02em;line-height:1.25}
+.co-m{color:var(--mute);font-size:13px}
+.co-x{margin-left:auto;font:inherit;font-size:16px;background:none;border:1px solid var(--line);border-radius:4px;width:36px;height:36px;cursor:pointer;color:var(--ink);flex:none}
+.co-x:hover{border-color:var(--navy)}
+.co-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0}
+.co-kpi div{background:var(--head);border-radius:6px;padding:8px 10px}
+.co-kpi span{display:block;font-size:11.5px;color:var(--mute)}
+.co-kpi b{font-size:16px;font-variant-numeric:tabular-nums}
+.co-kpi em{font-style:normal;font-size:12px;color:var(--mute);margin-left:4px}
+.co-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.co-p h3{font-size:16px;margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.co-g h3{border:0;padding:0;margin:0 0 6px;font-size:14px}
+.co-p p{margin:0 0 10px}
+.co-fx{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mute);font-size:13px}.co-fx b{color:var(--ink);font-weight:500}
+.co-fx a{color:var(--blue)}
+.co-ch svg{display:block;width:100%;height:auto}.co-ch text{font-size:10.5px;fill:var(--mute)}
+.co-t{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;min-width:0}
+.co-t th,.co-t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.co-t th:first-child,.co-t td:first-child{text-align:left}
+.co-t thead th{color:var(--mute);font-weight:500;background:var(--head)}
+.co-t .neg{color:var(--r)}.co-t .pos{color:var(--g)}
+.co-t button{font:inherit;color:var(--blue);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.co-t tr.me td{background:var(--chip);font-weight:600}
+.co-sc{overflow-x:auto}
+.co-dg{margin:0;padding-left:18px}.co-dg li{margin-bottom:4px}
+.co-src{color:var(--mute);font-size:12px;margin-top:18px}
+.co-none{color:var(--mute);background:var(--head);border-radius:6px;padding:10px 12px;font-size:13px}
+/* 서술형 분석(마크다운) */
+.md-a h2{font-size:16px;margin:20px 0 8px}.md-a h2:first-child{margin-top:4px}.md-a h3{font-size:14.5px;margin:14px 0 6px;border:0;padding:0}
+.md-a p{margin:0 0 10px}.md-a ul,.md-a ol{margin:0 0 10px;padding-left:20px}.md-a li{margin-bottom:3px}
+.md-a table{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0 12px}
+.md-a th,.md-a td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.md-a th{background:var(--head);font-weight:600;white-space:nowrap}
+.md-a .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;font-size:13px}
+.md-a .flow b{font-size:12px;color:var(--mute);font-weight:600;margin-right:2px}
+.md-a .flow span{border:1px solid var(--line);background:var(--head);border-radius:4px;padding:4px 9px}
+.md-a .flow i{font-style:normal;color:var(--mute)}
+.md-a pre{background:var(--head);padding:10px;border-radius:6px;overflow:auto;font-size:12.5px}
+@media(max-width:760px){.co-g{grid-template-columns:minmax(0,1fr)}.co-p{padding:16px 14px 20px}.co-h{top:-16px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="gnav" id="gnav" aria-label="화면"><button type="button" data-v="rs" aria-current="page">RS 현황</button><button type="button" data-v="ind" aria-current="false">업종 분석</button></nav>
+  <div id="vRs">
   <div class="top"><h1>RS 현황</h1><span class="asof" id="asof"></span></div>
   <div class="bar">
     <div class="tabs" id="tabs" role="tablist"></div>
@@ -172,8 +237,17 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
   국면: 단기(1·3개월 점수 평균)와 장기(6·12개월 점수 평균)가 모두 80 이상이면 주도, 단기 70 이상·장기 80 미만이면 개선, 장기 70 이상·단기 50 미만이면 약화, 둘 다 30 미만이면 부진, 나머지는 중립입니다.<br>
   한국: 코스피·코스닥 보통주(우선주·스팩·ETF 제외), 네이버 증권 수정주가. 미국: Yahoo Finance 수정주가, 한글명·시총은 네이버 증권. 이 페이지는 10분마다 스스로 새로고침합니다(차트를 고정해 두었거나 입력 중이면 미룹니다).<br>
   업데이트: 하루 한 번, 한국 장 마감 후 16:05(월~금)에 한국은 그날 종가, 미국은 전날 밤 종가로 갱신합니다. GitHub 예약 실행이라 늦어질 수 있습니다.</p>
+  </div>
+  <div id="vInd" hidden>
+    <div class="top"><h1>업종 분석</h1><span class="asof" id="indSub"></span></div>
+    <div class="itabs" id="itabs" role="tablist" aria-label="업종"></div>
+    <div id="indBody"></div>
+    <p class="note">업종 지도는 Claude 대화에서 정리한 자료이고, 지도 안의 시가총액·주가는 지도를 만든 날 기준입니다. 종목을 누르면 뜨는 분석 팝업의 RS 점수·차트·현재 시가총액은 매일 갱신되는 RS 현황 값을 씁니다(국내 상장사, S&amp;P500 종목).<br>
+    서술형 분석은 시가총액 1조원 이상이거나 업종별 시가총액 상위 10위 안의 종목에 붙습니다. 나머지는 지도 자료로 자동 진단만 보여 줍니다.</p>
+  </div>
 </div>
 <div id="pop" hidden></div>
+<div id="co" hidden><div class="co-bg"></div><div class="co-p" id="coP" role="dialog" aria-modal="true" aria-labelledby="coT"></div></div>
 <div id="lock" hidden><form autocomplete="on">
   <h1>RS 현황</h1><p>비밀번호를 입력하세요.</p>
   <input type="text" name="username" value="rs-dashboard" autocomplete="username" hidden>
@@ -454,13 +528,153 @@ function drawSel(i0,i1){
     box.innerHTML=`<span class="k">${dFmt(c.d[a])}</span> 종가 ${P2(c.c[a])} → <span class="k">${dFmt(c.d[b])}</span> 종가 ${P2(c.c[b])} · ${b-a}거래일 · 수익률 <b class="${cls}">${fmt(ret)}%</b> · 구간 최고 ${P2(hi)} / 최저 ${P2(lo)}`}
   g.innerHTML=h}
 
+/* ---------- 업종 분석 탭 ---------- */
+let view='rs',indSel=null,indMap=null,anaP=null,coCur=null;const indCache=new Map();
+const vRs=document.getElementById('vRs'),vInd=document.getElementById('vInd'),co=document.getElementById('co'),coP=document.getElementById('coP');
+function loadBin(path){return fetch(path+(ENC?'.bin':'.json')).then(r=>{if(!r.ok)throw new Error(r.status);return ENC?r.arrayBuffer().then(b=>unseal(KEY,b)).then(JSON.parse):r.json()})}
+function loadInd(slug){if(!indCache.has(slug))indCache.set(slug,loadBin('ind/'+slug).catch(e=>{indCache.delete(slug);throw e}));return indCache.get(slug)}
+const loadAna=()=>anaP||(anaP=loadBin('ind/ana').catch(()=>{anaP=null;return {}}));
+function setHash(h){try{history.replaceState(null,'','#'+h)}catch(_){location.hash=h}}
+function setView(v,slug){
+  view=v;vRs.hidden=v!=='rs';vInd.hidden=v!=='ind';hidePop();
+  document.querySelectorAll('#gnav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  if(v==='ind'){if(slug!==undefined||!indSel)openInd(slug===undefined?indSel:slug);else{drawItabs();setHash('ind/'+indSel)}}
+  else{setHash(tab);drawMap();setHH()}
+}
+function drawItabs(){
+  const L=DATA.ind||[];
+  document.getElementById('indSub').textContent=L.length?`업종 ${L.length}개 · 기업 ${L.reduce((a,i)=>a+i.n,0).toLocaleString()}곳 · 서술형 분석 ${L.reduce((a,i)=>a+i.a,0).toLocaleString()}곳`:'';
+  document.getElementById('itabs').innerHTML=L.map(i=>`<button type="button" role="tab" data-s="${esc(i.slug)}" aria-selected="${i.slug===indSel}" title="${esc(i.name)}">${esc(i.label)}<small>${i.n}</small></button>`).join('');
+}
+async function openInd(slug){
+  const body=document.getElementById('indBody'),L=DATA.ind||[];
+  if(!L.length){indSel=null;drawItabs();body.innerHTML='<p class="ind-hint">업종 지도가 아직 없습니다.</p>';return}
+  if(!slug||!L.some(i=>i.slug===slug)){indSel=null;indMap=null;drawItabs();setHash('ind');
+    body.innerHTML='<p class="ind-hint">위에서 업종을 누르면 그 업종의 기업 지도가 아래에 펼쳐집니다. 지도에서 기업을 누르면 종목 분석이 팝업으로 뜹니다. 같은 업종을 다시 누르면 접힙니다.</p>';return}
+  indSel=slug;indMap=null;drawItabs();setHash('ind/'+slug);
+  const it=L.find(i=>i.slug===slug);
+  body.innerHTML=`<div class="ind-h"><b>${esc(it.name)}</b><span>${it.n}곳 · 서술형 분석 ${it.a}곳 · 기업을 누르면 종목 분석</span><button type="button" class="map-tg" id="indClose">접기</button></div><div class="msg">지도 불러오는 중…</div>`;
+  try{
+    const m=await loadInd(slug);if(indSel!==slug)return;indMap=m;
+    const f=document.createElement('iframe');f.id='indFrame';f.title=it.name;
+    f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');f.srcdoc=m.html;
+    body.querySelector('.msg').replaceWith(f);
+  }catch(_){if(indSel===slug){const g=body.querySelector('.msg');if(g)g.textContent='지도를 불러오지 못했습니다.'}}
+}
+addEventListener('message',e=>{const d=e.data,f=document.getElementById('indFrame');if(!d||!d.rsind||!f||e.source!==f.contentWindow)return;
+  if(d.h){const h=Math.max(480,d.h);if(Math.abs(h-f.offsetHeight)>2)f.style.height=h+'px'}
+  if(d.id&&indMap)openCo(indMap,String(d.id))});
+
+/* 종목 분석 팝업 */
+const won0=v=>Math.round(v).toLocaleString('ko-KR');
+const eok=v=>v==null||isNaN(v)?'–':(v<0?'-':'')+(Math.abs(v)>=1e4?(Math.abs(v)>=1e6?won0(Math.abs(v)/1e4):(Math.abs(v)/1e4).toFixed(Math.abs(v)>=1e5?1:2))+'조':won0(Math.abs(v))+'억');
+const pctOf=(a,b)=>a==null||b==null||b<=0?null:(a/b-1)*100;
+const sgn=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+(Math.abs(v)>=100?Math.round(v).toLocaleString():v.toFixed(1))+'%';
+const chgTxt=(a,b)=>a==null||b==null?'–':a>0&&b<=0?'흑자전환':a<=0&&b>0?'적자전환':a<=0?(a>b?'적자축소':'적자확대'):sgn(pctOf(a,b));
+const cls=v=>v==null?'':v<0?'neg':'';
+const avg=(a,b)=>a==null||b==null?null:Math.round((a+b)/2);
+const rsLS=r=>r?{L:avg(r.sc_m6,r.sc_m12),S:avg(r.sc_m1,r.sc_m3)}:{};
+const rowOf=c=>c.code?byCode.get(c.code)||byCode.get(c.code.toUpperCase())||null:null;
+const capOf=(c,r)=>r&&isKR(r)&&r.cap!=null?r.cap:c.px?.cap??null;
+const priceOf=c=>c.px?.now??null;
+const dDate=d=>d?`${String(d).slice(0,4)}.${String(d).slice(4,6)}.${String(d).slice(6,8)}`:'';
+function mdInline(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>')}
+function md(src){
+  const L=String(src||'').replace(/\r/g,'').split('\n');let h='',i=0;
+  const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+  while(i<L.length){const l=L[i];
+    if(/^```/.test(l)){const lang=l.slice(3).trim(),b=[];i++;while(i<L.length&&!/^```/.test(L[i]))b.push(L[i++]);i++;
+      if(lang==='flow')h+=b.filter(x=>x.trim()).map(x=>{const m=x.match(/^([^:]{1,20}):\s*(.*)$/),lab=m?m[1]:'',body=m?m[2]:x;
+        return `<div class="flow">${lab?`<b>${mdInline(lab)}</b>`:''}${body.split('->').map(n=>`<span>${mdInline(n.trim())}</span>`).join('<i>→</i>')}</div>`}).join('');
+      else h+=`<pre>${esc(b.join('\n'))}</pre>`;continue}
+    if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+      const body=rows.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r));
+      h+='<div class="co-sc"><table>'+body.map((r,k)=>'<tr>'+cells(r).map(c=>k?`<td>${mdInline(c)}</td>`:`<th>${mdInline(c)}</th>`).join('')+'</tr>').join('')+'</table></div>';continue}
+    let m=l.match(/^(#{1,4})\s+(.*)/);if(m){h+=`<${m[1].length<=2?'h2':'h3'}>${mdInline(m[2])}</${m[1].length<=2?'h2':'h3'}>`;i++;continue}
+    if(/^\s*([-*]|\d+\.)\s+/.test(l)){const ol=/^\s*\d+\./.test(l),it=[];while(i<L.length&&/^\s*([-*]|\d+\.)\s+/.test(L[i]))it.push(L[i++].replace(/^\s*([-*]|\d+\.)\s+/,''));
+      h+=`<${ol?'ol':'ul'}>${it.map(x=>`<li>${mdInline(x)}</li>`).join('')}</${ol?'ol':'ul'}>`;continue}
+    if(!l.trim()){i++;continue}
+    const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,4}\s|```|\s*\||\s*([-*]|\d+\.)\s)/.test(L[i]))p.push(L[i++]);
+    h+=`<p>${mdInline(p.join(' '))}</p>`}
+  return h}
+function diag(c,r,m){
+  const o=[],y=c.yl||[],R=c.r||[],O=c.o||[],N=c.p||[];
+  if(R[0]!=null){let s=`${y[0]} 매출 ${eok(R[0])}원`;if(R[1]!=null)s+=`, 전년 대비 ${chgTxt(R[0],R[1])}`;if(R[2]>0&&R[0]>0)s+=` (2년 연평균 ${sgn((Math.sqrt(R[0]/R[2])-1)*100)})`;o.push(s+'.')}
+  if(O[0]!=null&&R[0]>0){const a=O[0]/R[0]*100,b=O[2]!=null&&R[2]>0?O[2]/R[2]*100:null;
+    o.push(`영업이익 ${eok(O[0])}원(${chgTxt(O[0],O[1])}), 영업이익률 ${a.toFixed(1)}%`+(b!=null?(Math.abs(a-b)<.3?`로 ${y[2]}(${b.toFixed(1)}%)와 비슷합니다`:`로 ${y[2]} ${b.toFixed(1)}%보다 ${a>b?'높아졌습니다':'낮아졌습니다'}`):'')+'.')}
+  if(c.qr&&c.qr[0]!=null)o.push(`${c.hf?'최근 반기':'최근 분기'}(${c.ql?.[0]||''}) 매출 ${eok(c.qr[0])}원(전년 동기 ${chgTxt(c.qr[0],c.qr[1])}), 영업이익 ${eok(c.qo?.[0])}원(${chgTxt(c.qo?.[0],c.qo?.[1])}).`);
+  const cap=capOf(c,r);
+  if(cap){const per=N[0]>0?cap/N[0]:null,psr=R[0]>0?cap/R[0]:null;
+    o.push(`시가총액 ${eok(cap)}원, ${y[0]} 실적 기준 PER ${per?per.toFixed(1)+'배':'산정 불가(순손실)'}, PSR ${psr?psr.toFixed(2)+'배':'–'}.`)}
+  if(r){const {L,S}=rsLS(r);o.push(`RS 국면 <b>${esc(r.ph)}</b>: 단기 점수 ${S??'–'}, 장기 점수 ${L??'–'} (${esc(BM_NAME[bmOf(r)])} 종목 안 순위 1~99). 3개월 ${sgn(r.m3)}, 12개월 ${sgn(r.m12)}, 지수 대비 3개월 ${r.rs_m3==null?'–':sgn(r.rs_m3)}.`);
+    if(r.ma!=null)o.push(`200일 이동평균선 ${r.ma?'위':'아래'}(${r.gap>0?'+':''}${r.gap}%).`)}
+  else if(c.px&&c.px.hi){const p=c.px,q=(p.now-p.lo)/(p.hi-p.lo)*100;o.push(`지도 기준일(${dDate(p.asof)}) 1년 등락 ${sgn(p.ret)}, 52주 고가 대비 ${sgn((p.now/p.hi-1)*100)}, 저가와 고가 사이 ${Math.round(q)}% 위치.`)}
+  const peers=m.cos.filter(x=>x.z===c.z),rk=[...peers].sort((a,b)=>(capOf(b,rowOf(b))??-1)-(capOf(a,rowOf(a))??-1)).indexOf(c)+1;
+  if(peers.length>1&&cap)o.push(`${esc(m.zones[c.z]||'')} 분야 ${peers.length}곳 중 시가총액 ${rk}위.`);
+  const rp=peers.map(x=>[x,rowOf(x)]).filter(x=>x[1]&&x[1].sc_m3!=null);
+  if(r&&rp.length>2){const s=[...rp].sort((a,b)=>(rsLS(b[1]).S??-1)-(rsLS(a[1]).S??-1)).findIndex(x=>x[0]===c)+1;if(s)o.push(`같은 분야 상장사 ${rp.length}곳 중 단기 RS ${s}위.`)}
+  return o}
+function finTable(c){
+  const y=c.yl||[],has=c.qr&&c.qr[0]!=null,J=Math.max(...(c.r||[0]).map(v=>Math.abs(v||0)))>=1e5;
+  const nu=v=>v==null?'–':`<span class="${cls(v)}">${J?(v/1e4).toFixed(2):won0(v)}</span>`;
+  const row=(lab,a,q)=>`<tr><td>${lab}</td>${[2,1,0].map(i=>`<td>${nu(a?.[i])}</td>`).join('')}<td>${chgTxt(a?.[0],a?.[1])}</td>${has?`<td>${nu(q?.[1])}</td><td>${nu(q?.[0])}</td><td>${chgTxt(q?.[0],q?.[1])}</td>`:''}</tr>`;
+  const mg=(o,r,i)=>o?.[i]!=null&&r?.[i]>0?(o[i]/r[i]*100).toFixed(1)+'%':'–';
+  return `<div class="co-sc"><table class="co-t"><thead><tr><th>${J?'조원':'억원'}${c.kr?'':' (원화 환산)'}</th>${[2,1,0].map(i=>`<th>${esc(y[i]||'')}</th>`).join('')}<th>증감</th>${has?`<th>${esc(c.ql?.[1]||'전년')}</th><th>${esc(c.ql?.[0]||'')}</th><th>증감</th>`:''}</tr></thead><tbody>`+
+    row('매출',c.r,c.qr)+row('영업이익',c.o,c.qo)+row('순이익',c.p,c.qp)+
+    `<tr><td>영업이익률</td>${[2,1,0].map(i=>`<td>${mg(c.o,c.r,i)}</td>`).join('')}<td></td>${has?`<td>${mg(c.qo,c.qr,1)}</td><td>${mg(c.qo,c.qr,0)}</td><td></td>`:''}</tr></tbody></table></div>`+
+    (c.hf?'<p class="co-src">오른쪽 두 열은 분기가 아닌 반기 실적입니다.</p>':'')}
+function peerTable(c,m){
+  const ps=m.cos.filter(x=>x.z===c.z).map(x=>[x,rowOf(x)]).sort((a,b)=>(capOf(b[0],b[1])??-1)-(capOf(a[0],a[1])??-1)).slice(0,15);
+  if(ps.length<2)return '';
+  return `<h3>같은 분야 기업 <span class="co-m">${esc(m.zones[c.z]||'')}</span></h3><div class="co-sc"><table class="co-t"><thead><tr><th>기업</th><th>시가총액</th><th>${esc((c.yl||[])[0]||'')} 영업이익률</th><th>RS 국면</th><th>단기·장기</th><th>3개월</th><th>12개월</th></tr></thead><tbody>`+
+    ps.map(([x,r])=>{const {L,S}=rsLS(r);const om=x.o?.[0]!=null&&x.r?.[0]>0?(x.o[0]/x.r[0]*100).toFixed(1)+'%':'–';
+      return `<tr class="${x===c?'me':''}"><td>${x===c?esc(x.n):`<button type="button" data-co="${esc(x.id)}">${esc(x.n)}</button>`}</td><td>${eok(capOf(x,r))}</td><td>${om}</td><td>${r?`<span class="badge ${phCls(r.ph)}">${esc(r.ph)}</span>`:'–'}</td><td>${r?`${S??'–'} · ${L??'–'}`:'–'}</td><td class="${cls(r?.m3)}">${r?sgn(r.m3):'–'}</td><td class="${cls(r?.m12)}">${r?sgn(r.m12):x.px?.ret!=null?sgn(x.px.ret):'–'}</td></tr>`}).join('')+'</tbody></table></div>'}
+function coChart(r,c,W){
+  const H=220,ml=4,mr=isKR(r)?70:56,mt=8,mb=20,pw=W-ml-mr,ph=H-mt-mb,n=c.c.length;
+  let lo=Math.min(...c.l),hi=Math.max(...c.h);if(hi===lo){hi+=1;lo-=1}const pad=(hi-lo)*.04;lo-=pad;hi+=pad;
+  const y=v=>mt+(hi-v)/(hi-lo)*ph,x=i=>ml+(i+.5)*pw/n,bw=Math.max(1,Math.min(7,pw/n*.62)),step=niceStep(hi-lo,4);let g='';
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const yy=y(v).toFixed(1);g+=`<line x1="${ml}" x2="${ml+pw}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${ml+pw+6}" y="${+yy+4}">${esc(priceFmt(r,v))}</text>`}
+  for(let k=0;k<4;k++){const i=Math.round(k*(n-1)/3),d=String(c.d[i]).padStart(6,'0');g+=`<text x="${x(i).toFixed(1)}" y="${H-5}" text-anchor="${k===0?'start':k===3?'end':'middle'}">${d.slice(0,2)}.${d.slice(2,4)}.${d.slice(4,6)}</text>`}
+  for(let i=0;i<n;i++){const o=c.o[i],cl=c.c[i],col=cl>=o?'var(--up)':'var(--dn)',xx=x(i).toFixed(1),t=y(Math.max(o,cl)),b=y(Math.min(o,cl));
+    g+=`<line x1="${xx}" x2="${xx}" y1="${y(c.h[i]).toFixed(1)}" y2="${y(c.l[i]).toFixed(1)}" stroke="${col}"/><rect x="${(x(i)-bw/2).toFixed(1)}" y="${t.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,b-t).toFixed(1)}" fill="${col}"/>`}
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(r.n)} 6개월 일봉">${g}</svg>`}
+async function openCo(m,id){
+  const c=m.cos.find(x=>String(x.id)===id);if(!c)return;
+  coCur={m,id};const r=rowOf(c),cap=capOf(c,r),y=c.yl||[];
+  const {L,S}=rsLS(r),per=c.p?.[0]>0&&cap?cap/c.p[0]:null,om=c.o?.[0]!=null&&c.r?.[0]>0?c.o[0]/c.r[0]*100:null;
+  const kpi=[['시가총액',eok(cap)+(cap!=null?'원':''),r&&isKR(r)?'':c.px?dDate(c.px.asof):''],
+    [`PER (${y[0]||''})`,per?per.toFixed(1)+'배':'–',''],[`영업이익률 (${y[0]||''})`,om==null?'–':om.toFixed(1)+'%',''],
+    ['RS 국면',r?`<span class="badge ${phCls(r.ph)}">${esc(r.ph)}</span>`:'–',r?`단기 ${S??'–'} · 장기 ${L??'–'}`:''],
+    ['3개월',r?sgn(r.m3):'–',''],['12개월',r?sgn(r.m12):c.px?.ret!=null?sgn(c.px.ret):'–',r?'':c.px?.ret!=null?'지도 기준':'']];
+  const zone=m.zones[c.z]||'';
+  const fx=[c.ceo&&`대표 <b>${esc(c.ceo)}</b>`,c.est&&`설립 <b>${esc(c.est)}</b>`,c.hq&&`본사 <b>${esc(c.hq)}</b>`,c.web&&`<a href="https://${esc(c.web)}" target="_blank" rel="noopener">${esc(c.web)}</a>`,r&&`<a href="${esc(naverUrl(r))}" target="_blank" rel="noopener">네이버 증권</a>`].filter(Boolean).join('');
+  coP.innerHTML=`<div class="co-h"><div><h2 id="coT">${esc(c.n)}</h2><span class="co-m">${[c.code,c.m||(c.kr?'':'해외'),m.label+(zone?' › '+zone:''),c.k,c.st].filter(Boolean).map(esc).join(' · ')}</span></div><button type="button" class="co-x" aria-label="닫기" title="닫기 (Esc)">✕</button></div>`+
+    `<div class="co-kpi">${kpi.map(([a,b,e])=>`<div><span>${esc(a)}</span><b>${b}</b>${e?`<em>${esc(e)}</em>`:''}</div>`).join('')}</div>`+
+    `<div class="co-g"><div><h3>주가 <span class="co-m">${r?'6개월 일봉 · RS 현황 기준':''}</span></h3><div class="co-ch" id="coCh">${r?'<div class="msg">차트 불러오는 중…</div>':`<p class="co-none">${c.px?`지도 기준일(${dDate(c.px.asof)}) 주가 ${won0(c.px.now)}${esc(c.px.u)}${c.px.hi?`, 52주 고가 ${won0(c.px.hi)} · 저가 ${won0(c.px.lo)}`:''}. RS 현황에 없는 종목이라 차트는 지도에서 볼 수 있습니다.`:'비상장 기업이라 주가가 없습니다.'}</p>`}</div></div>`+
+    `<div><h3>기업 개요</h3><p>${esc(c.d||'')}</p>${c.mix?`<p><b>매출 구성</b> ${esc(c.mix[0])}${c.mix[1]?` (${esc(c.mix[1])})`:''}</p>`:''}${c.t?`<p><b>체크포인트</b> ${esc(c.t)}</p>`:''}<p class="co-fx">${fx}</p></div></div>`+
+    `<h3>종목 분석</h3><div class="md-a" id="coAna"><div class="msg">불러오는 중…</div></div>`+
+    `<h3>자동 진단</h3><ul class="co-dg">${diag(c,r,m).map(x=>`<li>${x}</li>`).join('')}</ul>`+
+    `<h3>실적</h3>${finTable(c)}`+peerTable(c,m)+
+    `<p class="co-src">자료: ${esc(m.name)}(${esc(m.note.replace(/\s+/g,' ').slice(0,80))}${m.note.length>80?'…':''})${r?`, RS 현황 ${esc(DATA.asof.kr)} 종가`:''}. 자동 진단은 숫자로만 만든 문장이고 투자 권유가 아닙니다.</p>`;
+  if(co.hidden){co.hidden=false;document.body.classList.add('co-open')}
+  coP.scrollTop=0;coP.querySelector('.co-x').focus({preventScroll:true});
+  loadAna().then(a=>{if(coCur?.id!==id)return;const t=c.code&&a[c.code],el=document.getElementById('coAna');if(!el)return;
+    el.innerHTML=t?md(t):'<p class="co-none">서술형 분석 대상(시가총액 1조원 이상 또는 업종 상위 10위)이 아니거나 아직 작성 전입니다. 위의 기업 개요와 아래 자동 진단·실적을 참고하세요.</p>'});
+  if(r)loadChart(c.code).then(d=>{if(coCur?.id!==id)return;const el=document.getElementById('coCh');if(el)el.innerHTML=coChart(r,d,Math.max(300,Math.round(el.clientWidth)))})
+    .catch(()=>{const el=document.getElementById('coCh');if(el&&coCur?.id===id)el.innerHTML='<p class="co-none">차트를 불러오지 못했습니다.</p>'});
+}
+function closeCo(){co.hidden=true;coCur=null;document.body.classList.remove('co-open')}
+co.addEventListener('click',e=>{if(e.target.classList.contains('co-bg')||e.target.closest('.co-x'))return closeCo();
+  const b=e.target.closest('button[data-co]');if(b&&coCur)openCo(coCur.m,b.dataset.co)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!co.hidden)closeCo()});
+
 function start(){
 if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('tb').innerHTML='<tr class="empty"><td>아직 데이터가 없습니다. build.py를 실행하면 채워집니다.</td></tr>';
 }else{
   document.getElementById('asof').textContent=`한국 ${DATA.asof.kr}${DATA.asof.krt?' '+DATA.asof.krt:''} · 미국 ${DATA.asof.us} 종가`;
   // 10분마다 새로고침. 차트를 고정해 두었거나 입력 중이면 다음으로 미룬다
-  setInterval(()=>{const a=document.activeElement;if(pinned()||(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&a.id!=='maOnly'))return;location.reload()},600000);
+  setInterval(()=>{const a=document.activeElement;if(view==='ind'||!co.hidden||pinned()||(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&a.id!=='maOnly'))return;location.reload()},600000);
   document.getElementById('asof').title=`${DATA.generated} 업데이트`;
   if(ENC){const lb=document.createElement('button');lb.type='button';lb.className='lockbtn';lb.textContent='잠그기';lb.title='이 기기에 기억된 비밀번호를 지우고 잠급니다';
     lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
@@ -486,7 +700,11 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('cap').addEventListener('change',e=>{capMin=+e.target.value;body()});
   document.getElementById('sec').addEventListener('change',e=>{secSel=e.target.value;body()});
   document.getElementById('maOnly').addEventListener('change',e=>{maOnly=e.target.checked;save();body()});
-  window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h)){tab=h;render()}});
+  window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h)){const sl=h.slice(4)||null;if(view!=='ind'||sl!==indSel)setView('ind',sl)}else if(TABS.some(t=>t.id===h)){tab=h;if(view!=='rs')setView('rs');render()}});
+  document.getElementById('gnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b&&b.dataset.v!==view)setView(b.dataset.v)});
+  document.getElementById('itabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openInd(b.dataset.s===indSel?null:b.dataset.s)});
+  document.getElementById('indBody').addEventListener('click',e=>{if(e.target.id==='indClose')openInd(null)});
+  {const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h))setView('ind',h.slice(4)||null)}
   const tb=document.getElementById('tb');
   // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
   const HOVER='td.spark,td.c-name';

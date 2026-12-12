@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parent
 OUT_HTML = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data" / "rs_data.json"
 CHART_DIR = ROOT / "chart"
+IND_DIR = ROOT / "ind"
 TEMPLATE = ROOT / "template.html"
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -698,6 +699,32 @@ def seal(key: bytes, raw: bytes) -> bytes:
     return iv + AESGCM(key).encrypt(iv, gzip.compress(raw, 6, mtime=0), None)
 
 
+def write_industry(key: bytes | None) -> list[dict]:
+    """업종 분석 탭: 지도마다 ind/<slug>, 분석 글은 ind/ana. 비밀번호가 있으면 .bin으로 암호화한다."""
+    import industry
+    try:
+        out = industry.build_outputs()
+    except Exception as e:  # 업종 탭 문제로 RS 갱신 전체를 멈추지 않는다
+        log.warning("업종 분석 자료를 만들지 못했습니다: %s", e)
+        out = None
+    if not out:
+        log.info("업종 분석 자료 없음 (industry/pack.enc 또는 RS_CONTENT_KEY 확인)")
+        return []
+    index, files, ana = out
+    tmpdir = IND_DIR.with_name(IND_DIR.name + ".tmp")
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    tmpdir.mkdir()
+    for name, raw in [*files.items(), ("ana", ana)]:
+        if key:
+            (tmpdir / f"{name}.bin").write_bytes(seal(key, raw))
+        else:
+            (tmpdir / f"{name}.json").write_bytes(raw)
+    shutil.rmtree(IND_DIR, ignore_errors=True)
+    tmpdir.rename(IND_DIR)
+    log.info("업종 지도 %d개, 분석 글 %d개: %s", len(files), sum(i["a"] for i in index), IND_DIR)
+    return index
+
+
 def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None) -> None:
     # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
     tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
@@ -715,6 +742,7 @@ def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None) 
     shutil.rmtree(CHART_DIR, ignore_errors=True)
     tmpdir.rename(CHART_DIR)
     log.info("일봉 파일 %d개: %s", len(charts) + len(extra_bins or {}), CHART_DIR)
+    data["ind"] = write_industry(key)
     OUT_JSON.parent.mkdir(exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     tmp = OUT_JSON.with_suffix(".tmp")

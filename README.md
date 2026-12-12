@@ -89,10 +89,30 @@ tail -50 logs/build.log
 
 미국 ETF 목록은 `us_etfs.csv`에서 고칠 수 있다(티커, 표시 이름).
 
+## 업종 분석 탭
+
+맨 위 남색 줄에서 **RS 현황**과 **업종 분석**을 오간다. 업종 분석은 Claude 대화에서 만든 업종별 기업 지도 28개를 탭으로 늘어놓고,
+업종을 누르면 그 지도가 아래에 펼쳐진다(같은 업종을 다시 누르면 접힘). 지도에서 기업을 누르면 종목 분석 팝업이 뜬다.
+
+- 팝업: 시가총액·PER·영업이익률·RS 국면, 6개월 일봉(RS 현황에 있는 종목), 기업 개요, 서술형 분석, 자동 진단, 실적 표, 같은 분야 기업.
+- 서술형 분석은 시가총액 1조원 이상이거나 업종별 시가총액 상위 10위 안의 종목에 붙인다. 형식은 stock-tracker 종목 분석(AMZN)과 같다
+  (사업 설명과 흐름도, 사업부별 수익성, 경제적 해자, 리스크).
+- 저장소가 공개라 지도 원본(`industry/src/`)과 분석 글(`analysis/<종목코드>.md`)은 커밋하지 않는다.
+  둘을 콘텐츠 키로 암호화한 `industry/pack.enc`만 올리고, 빌드할 때 풀어서 사이트 비밀번호로 다시 암호화해 `ind/`에 쓴다.
+- 콘텐츠 키는 이 Mac의 `~/.config/rs-dashboard/content.key`와 GitHub Secret `RS_CONTENT_KEY`에 같은 값으로 둔다.
+
+```bash
+.venv/bin/python industry.py import ~/Downloads/산업\ 맵   # 지도 원본 가져오기 (파일 이름: "<업종> 기업 지도.html")
+.venv/bin/python industry.py check                         # 지도별 기업 수·분석 글 수
+.venv/bin/python industry.py pack                          # 암호화 묶음 갱신 → industry/pack.enc 커밋
+```
+
 ## 파일
 
 - `build.py` 데이터 수집·계산, `dashboard.html` 생성
 - `template.html` 대시보드 화면 (데이터 자리만 비어 있음)
+- `industry.py` 업종 분석 탭 자료 (지도 가져오기·암호화 묶음·빌드용 추출)
+- `industry/pack.enc` 업종 지도와 서술형 분석의 암호화 묶음
 - `run.sh` launchd가 부르는 실행 스크립트
 - `com.jastock.rs-dashboard.plist` 예약 설정 원본 (`~/Library/LaunchAgents/`에 복사해 사용)
 - `data/rs_data.json` 마지막 계산 결과

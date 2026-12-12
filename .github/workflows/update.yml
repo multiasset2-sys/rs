@@ -44,6 +44,8 @@ jobs:
           # 비밀번호가 없으면 공개로 올리지 않고 실패한다.
           RS_PASSWORD: ${{ secrets.RS_PASSWORD }}
           RS_REQUIRE_PASSWORD: "1"
+          # 업종 분석 묶음(industry/pack.enc)을 푸는 키. 공개 저장소라 원본 대신 암호화 묶음만 올린다
+          RS_CONTENT_KEY: ${{ secrets.RS_CONTENT_KEY }}
           # 예약 실행은 항상 전체(한국·미국 종가). 수동 실행은 고른 방식대로
           RS_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode) || 'full' }}
         run: python build.py
@@ -53,6 +55,7 @@ jobs:
           mkdir -p _site
           cp dashboard.html _site/index.html
           cp -R chart _site/chart
+          if [ -d ind ]; then cp -R ind _site/ind; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

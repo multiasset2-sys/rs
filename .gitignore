@@ -11,3 +11,9 @@ com.jastock.rs-dashboard.plist
 .DS_Store
 chart/
 chart.tmp/
+
+# 업종 지도와 분석 글 원본 (공개 저장소라 암호화 묶음 industry/pack.enc 만 올린다)
+industry/src/
+analysis/
+ind/
+ind.tmp/
