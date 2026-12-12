@@ -190,7 +190,15 @@ def naver_us_basic(candidates: list[str]) -> dict | None:
 
 def us_universe() -> list[dict]:
     names = naver_us_names()
-    sp = fdr.StockListing("S&P500")
+    # 위키백과가 자동 요청을 막을 때(429 등)가 있어, 실패하면 저장소에 둔 예비 목록(sp500.csv)을 쓴다
+    try:
+        sp = fdr.StockListing("S&P500")
+        if len(sp) < 450:
+            raise ValueError(f"S&P500 목록이 {len(sp)}개뿐")
+    except Exception as e:
+        import pandas as pd
+        sp = pd.read_csv(ROOT / "sp500.csv", dtype=str).fillna("")
+        log.warning("S&P500 목록을 받지 못해 예비 목록(sp500.csv, %d개)을 씁니다: %s", len(sp), str(e)[:120])
     rows = []
     for sym, eng, ind in zip(sp["Symbol"], sp["Name"], sp["Industry"]):
         sym = str(sym).upper()
