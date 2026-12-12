@@ -434,7 +434,7 @@ def build_outputs(px: dict | None = None, src: dict | None = None) -> tuple[list
         meta["html"] = page
         files[slug] = json.dumps(meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         index.append({"slug": slug, "label": label, "name": meta["name"], "n": len(meta["cos"]),
-                      "a": sum(1 for c in meta["cos"] if c.get("kr") and c.get("code") in src["ana"]),
+                      "a": sum(1 for c in meta["cos"] if (c.get("code") if c.get("kr") else c.get("id")) in src["ana"]),
                       # 업종 분석 탭 검색용: [id, 이름, 종목코드, 시장]
                       "co": [[c["id"], c["n"], c.get("code") or "", c.get("m") or ""] for c in meta["cos"]]})
     ana = json.dumps(src["ana"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
