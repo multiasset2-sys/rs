@@ -18,6 +18,7 @@
   python stocks.py analysis NVDA 글.md               종목 분석 글 넣기(파일 대신 - 면 지운다)
   python stocks.py calls NVDA                        콜 목록과 정리 여부(마지막으로 받아 둔 자료 기준)
   python stocks.py call NVDA "FY2027 Q2" --management 경영진.md --qa 질의.md [--source-url 주소 --source-name 이름]
+  python stocks.py ingest                            예약 작업이 올린 콜 정리(stocks/inbox)를 묶음에 합친다
   python stocks.py collect [폴더]                    받아서 화면 값 만들기(확인용. 폴더를 주면 거기에 쓴다)
   python stocks.py import-tracker                    종목 트래커에서 자료를 통째로 복사해 온다(처음 한 번)
 """
@@ -52,7 +53,10 @@ LIST_FILE = "_list"    # 종목 표와 실적 일정
 STATE_FILE = "_state"  # 누적 자료(사이트에만 둔다)
 CONTENT = ("stocks", "analysis:", "callnotes:", "manual:")   # 묶음(pack.enc)에 두는 문서
 STATE = ("snapshot:", "filings:", "sec:", "dart:", "earnings:")  # 받아서 쌓는 문서
-TIMEOUT = 20 * 60
+TIMEOUT = 15 * 60
+INBOX = APP / "inbox"
+PENDING_FILE = "_pending"  # 정리가 비어 있는 최근 콜(예약 작업이 읽는다. stock_calls.py)
+PENDING_DAYS = 21
 
 
 # ---------------------------------------------------------------- 묶음
@@ -115,8 +119,20 @@ def _node(args: list[str], data_dir: Path | None = None, timeout: int = TIMEOUT)
     return res.stdout.strip().splitlines()[-1] if res.stdout.strip() else ""
 
 
-def collect(state: dict | None = None, key: bytes | None = None) -> tuple[dict[str, bytes], bytes] | None:
-    """(화면 파일 이름 → JSON 바이트, 다음에 이어 쓸 누적 자료 묶음). 묶음이나 키가 없으면 None.
+def pending_calls(docs: dict, state: dict) -> list[dict]:
+    """최근에 열렸는데 정리가 없는 콜."""
+    since = time.time() - PENDING_DAYS * 86400
+    out = []
+    for s in docs.get("stocks", []):
+        notes = docs.get(f"callnotes:{s['symbol']}") or {}
+        for c in (state.get(f"snapshot:{s['symbol']}") or {}).get("calls", []):
+            if c["url"] not in notes and datetime.fromisoformat(c["date"].replace("Z", "+00:00")).timestamp() >= since:
+                out.append({"symbol": s["symbol"], "name": s["name"], "quarter": c["quarter"], "date": c["date"], "url": c["url"]})
+    return sorted(out, key=lambda c: c["date"])
+
+
+def collect(state: dict | None = None, key: bytes | None = None) -> tuple[dict[str, bytes], bytes, list[dict]] | None:
+    """(화면 파일 이름 → JSON 바이트, 다음에 이어 쓸 누적 자료 묶음, 정리가 비어 있는 최근 콜). 묶음이나 키가 없으면 None.
     state: 지난 실행의 누적 자료. 없으면 처음 복사해 둔 자료(seed.enc)에서 시작한다."""
     key = key or content_key()
     docs = read_docs(PACK, key)
@@ -140,7 +156,7 @@ def collect(state: dict | None = None, key: bytes | None = None) -> tuple[dict[s
         new_state = {unquote(p.name[:-5]): json.loads(p.read_text(encoding="utf-8")) for p in data.glob("*.json")}
     if LIST_FILE not in files:
         raise RuntimeError("종목 표가 만들어지지 않았습니다")
-    return files, state_blob(new_state, key)
+    return files, state_blob(new_state, key), pending_calls(docs, new_state)
 
 
 # ---------------------------------------------------------------- 고치기
@@ -200,8 +216,9 @@ def main(argv: list[str]) -> None:
         got = collect(latest_state(key), key)
         if not got:
             raise SystemExit("묶음(stocks/pack.enc)에 종목이 없습니다")
-        files, state = got
+        files, state, pending = got
         listing = json.loads(files[LIST_FILE])
+        print("정리가 비어 있는 최근 콜:", ", ".join(f"{c['symbol']} {c['quarter']}" for c in pending) or "없음")
         print(f"종목 {len(listing['stocks'])}개 · 상세 {len(files) - 1}개 · 화면 값 {sum(map(len, files.values())) / 1e6:.1f}MB · 누적 자료 {len(state) / 1e6:.1f}MB(암호화)")
         if args:
             out = Path(args[0]); out.mkdir(parents=True, exist_ok=True)
@@ -288,6 +305,9 @@ def main(argv: list[str]) -> None:
                 note["sourceName"] = source_name[:40]
             notes[hit[0]["url"]] = note
             print(f"콜 정리 저장 {symbol} {hit[0]['quarter']} · 경영진 {len(management):,}자 · Q&A {len(qa):,}자")
+    elif cmd == "ingest" and not args:
+        if not ingest(docs):
+            return
     elif cmd == "import-tracker" and not args:
         import_tracker(key)
         return
@@ -295,6 +315,43 @@ def main(argv: list[str]) -> None:
         raise SystemExit(__doc__)
     write_pack(docs, key)
     print(f"묶음 저장: stocks/{PACK.name} ({PACK.stat().st_size / 1e3:.0f}KB) — 커밋해서 올리면 사이트에 반영됩니다")
+
+
+# ---------------------------------------------------------------- 예약 작업이 올린 콜 정리 합치기
+def ingest(docs: dict) -> int:
+    """stocks/inbox/*.enc(공개 키로 암호화된 콜 정리)를 풀어 묶음에 넣고 inbox 를 비운다. 이미 있는 정리는 덮어쓰지 않는다."""
+    from telegram import open_private, private_key
+    files = sorted(INBOX.glob("*.enc")) if INBOX.exists() else []
+    if not files:
+        print("새 콜 정리 없음")
+        return 0
+    priv, added = private_key(), 0
+    for f in files:
+        try:
+            n = json.loads(open_private(priv, f.read_bytes()))
+            symbol, url = n["symbol"], n["url"]
+            management, qa = str(n["management"]).strip(), str(n.get("qa", "")).strip()
+            source_url, source_name = str(n.get("sourceUrl", "")), str(n.get("sourceName", ""))[:40]
+            if not any(s["symbol"] == symbol for s in _stocks(docs)):
+                raise ValueError("등록되지 않은 종목")
+            if not url.startswith(f"https://finance.yahoo.com/quote/{symbol}/"):
+                raise ValueError("이 종목의 콜 주소가 아님")
+            if not 200 <= len(management) <= 20000 or len(qa) > 20000:
+                raise ValueError("본문 길이가 맞지 않음")
+            if source_url and not re.match(r"^https://[^\s]{1,300}$", source_url):
+                raise ValueError("출처 주소 형식이 맞지 않음")
+            notes = docs.setdefault(f"callnotes:{symbol}", {})
+            if url in notes:
+                print("이미 정리가 있어 넣지 않음")
+            else:
+                notes[url] = {"management": management, "qa": qa, "updatedAt": _now(),
+                              **({"sourceUrl": source_url} if source_url else {}), "sourceName": source_name or "자동 정리"}
+                added += 1
+        except Exception as e:  # 한 건이 잘못돼도 나머지는 넣는다. 종목 이름은 기록에 남기지 않는다
+            print(f"넣지 못함({f.name}): {type(e).__name__} {str(e)[:60]}")
+        f.unlink()
+    print(f"콜 정리 {added}건 추가")
+    return 1
 
 
 # ---------------------------------------------------------------- 처음 한 번: 종목 트래커에서 복사

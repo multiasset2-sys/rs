@@ -156,6 +156,18 @@ tail -50 logs/build.log
 git add stocks/pack.enc && git commit -m "종목정리: 오라클 추가" && git push
 ```
 
+### 콜 정리 자동화
+
+새 실적발표 콜이 생기면 클라우드 예약 작업(Claude)이 정리를 써서 올린다. 종목 분석 글은 자동으로 고치지 않는다.
+
+1. 빌드가 최근 21일 안에 열렸는데 정리가 없는 콜을 `st/_pending.bin`으로 사이트에 올린다(`RS_CALLS_KEY`로 암호화).
+2. 예약 작업이 `stocks/RUN_CALLS.md`를 따라 `stock_calls.py prepare`(원문 받기) → 글 쓰기(`stocks/CALLS_GUIDE.md`) → `finish`(공개 키로 암호화해 `claude/calls-…` 가지에 올림)를 돌린다.
+3. `.github/workflows/stocks-ingest.yml`이 글을 `stocks/pack.enc`에 합치고 사이트를 다시 만든다. 이미 있는 정리는 덮어쓰지 않는다.
+
+- 원문은 stockanalysis.com 의 공개 원문 페이지에서 받는다. 거기에 없는 종목이나 아직 올라오지 않은 콜은 건너뛰고 다음 실행에서 다시 본다.
+- 클라우드 환경의 네트워크 허용 목록에 `stockanalysis.com`, `multiasset2-sys.github.io`가 있어야 한다.
+- `RS_CALLS_KEY`는 GitHub Secret, 이 Mac의 `~/.config/rs-dashboard/calls.key`, 예약 작업 안내문 세 곳에 같은 값으로 둔다. 이 키로는 대기 목록만 읽을 수 있다.
+
 ## 파일
 
 - `build.py` 데이터 수집·계산, `dashboard.html` 생성
@@ -163,6 +175,7 @@ git add stocks/pack.enc && git commit -m "종목정리: 오라클 추가" && git
 - `industry.py` 업종 분석 탭 자료 (지도 가져오기·암호화 묶음·빌드용 추출)
 - `industry/pack.enc` 업종 지도와 서술형 분석의 암호화 묶음
 - `stocks.py` 종목정리 탭 (종목 추가·글 넣기, 수집기 실행) / `stocks/` 수집기와 `pack.enc`(종목 목록과 글의 암호화 묶음)
+- `stock_calls.py` 콜 정리 예약 작업이 돌리는 명령 / `stocks/RUN_CALLS.md` 실행 절차 / `stocks/CALLS_GUIDE.md` 정리 지침
 - `telegram.py` 텔레그램 탭 자료 (새 정리 합치기·암호화 묶음·빌드용 추출)
 - `tg_daily.py` 매일 요약: 게시물 수집, 언급 집계, 글 점검, 암호화해 올리기 (클라우드 예약 작업이 돌린다)
 - `tg_channels.py` 주간 채널 점검: 등록 채널 재확인, 새 채널 후보 찾기

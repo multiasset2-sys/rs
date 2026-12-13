@@ -277,6 +277,17 @@ body.co-open{overflow:hidden}
 #vSt .u{color:var(--kr)}#vSt .d{color:var(--us)}
 #vSt table{min-width:0;border-collapse:collapse}#vSt td{height:auto;text-align:left}
 #vSt .n,#vSt .st-f td+td,#vSt .st-f th+th{text-align:right}#vSt .md-a td{white-space:normal}#vSt .st-nb .md-a th{background:var(--bg)}
+.st-lay{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;align-items:start}
+#stSide{position:sticky;top:var(--st-top,12px);max-height:calc(100vh - var(--st-top,12px) - 12px);overflow-y:auto;overscroll-behavior:contain;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px}
+#stSide:empty{display:none}#stSide:empty+.st-main{grid-column:1/-1}
+#stSide a{display:block;color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stSide a:hover{background:var(--head)}#stSide a[aria-current]{background:var(--head);font-weight:700;color:var(--blue)}
+#stSide .all{font-weight:600;margin-bottom:2px}
+#stSide summary{cursor:pointer;user-select:none;padding:5px 8px;font-size:12px;font-weight:700;color:var(--mute);border-radius:5px}#stSide summary:hover{color:var(--ink)}
+#stSide summary small{font-weight:400;margin-left:4px}
+#stSide .g a{padding-left:20px}
+#stSide .swb{display:none;width:100%;text-align:left;font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:5px 8px;cursor:pointer}
+@media(max-width:860px){.st-lay{grid-template-columns:minmax(0,1fr);gap:12px}#stSide{position:static;max-height:none}#stSide .swb{display:block}#stSide .swd{display:none;max-height:46vh;overflow-y:auto;margin-top:4px}#stSide.open .swd{display:block}}
 .st-card{border:1px solid var(--line);border-radius:8px;margin-bottom:16px;overflow:hidden}
 .st-card.pad{padding:14px 16px}
 .st-ch{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:12px 16px 8px}
@@ -393,7 +404,9 @@ body.co-open{overflow:hidden}
     산업과 종목은 언급된 것을 다 싣지 않고 꼬리표가 붙는 것만 싣습니다. 이벤트: 그 구간에 실적 발표, 목표주가·투자의견 변경, 수주, 증자 같은 일이 실제로 있었던 것. 공통: 서로 다른 증권사 채널 3곳 이상이 같은 논점을 다룬 것. 급증: 언급한 채널 수가 직전 구간(전 영업일)과 평소 양쪽보다 1.5배 이상이면서 2곳 넘게 늘어난 것.<br>
     집계표의 채널은 그 이름·낱말을 언급한 채널 수, 직전은 바로 앞 구간에서 언급한 채널 수, 평소는 직전 구간들에서 차지하던 언급 비중대로라면 이번 구간에 언급했을 채널 수입니다. 2026년 12월 11일까지의 글은 예전 구성(핵심 요약·섹터별·기업별)입니다. 애널리스트의 의견을 옮긴 것이며 투자 권유가 아닙니다.</p>
   </div>
-  <div id="vSt" hidden>
+  <div id="vSt" hidden><div class="st-lay">
+    <nav id="stSide" aria-label="종목 목록"></nav>
+    <div class="st-main">
     <div id="stList">
       <div class="top"><h1>종목정리</h1><span class="asof" id="stSub"></span></div>
       <div id="stCal"></div>
@@ -402,7 +415,8 @@ body.co-open{overflow:hidden}
       PER은 최근 12개월 EPS에서 일회성 손익(투자자산 평가·처분손익, 사업 매각익, 구조조정·손상 비용, 세금 환입 등)을 뺀 값으로 계산합니다. 미국은 SEC, 한국은 DART 공시 EPS가 기준이고(한국은 자사주를 뺀 주식 수 기준이라 네이버 PER과 다를 수 있습니다), 분기 자료가 부족한 종목(TSMC·키오시아)은 Yahoo 값 그대로입니다. 공시 EPS 기준 PER은 마우스를 올리면 보이고, 뺀 항목은 종목의 밸류에이션 탭에 있습니다. Fwd PER은 미국 종목은 Yahoo, 한국 종목은 네이버 증권 컨센서스이고, 한국 종목의 PEG는 네이버 PER ÷ 올해 추정 EPS 증가율(%)로 계산합니다. 그 밖의 해외 종목은 Yahoo에 없는 값만 네이버 증권으로 채웁니다.</p>
     </div>
     <div id="stOne" hidden></div>
-  </div>
+    </div>
+  </div></div>
 </div>
 <div id="pop" hidden></div>
 <div id="co" hidden><div class="co-bg"></div><div class="co-p" id="coP" role="dialog" aria-modal="true" aria-labelledby="coT"></div></div>
@@ -831,7 +845,7 @@ async function openSt(sym,t){
   let L;try{L=await loadStL()}catch(_){if(view==='st'){showList();tbl.innerHTML='<div class="msg">종목 목록을 불러오지 못했습니다.</div>'}return}
   if(view!=='st')return;
   if(sym&&!L.stocks.some(s=>s.symbol===sym&&s.hasData))sym=null;
-  stSel=sym;
+  stSel=sym;drawStSide(L);
   if(!sym){showList();setHash('st');drawStList(L);return}
   if(ST_TABS.some(x=>x[0]===t))stTab=t;else if(!stCur||stCur.symbol!==sym)stTab='financials';
   list.hidden=true;one.hidden=false;setHash('st/'+sym+(stTab==='financials'?'':'/'+stTab));
@@ -839,6 +853,22 @@ async function openSt(sym,t){
   one.innerHTML='<a class="st-back" href="#st">← 전체 종목</a><div class="msg">종목 자료 불러오는 중…</div>';scrollTo(0,0);
   try{const d=await loadSt(sym);if(stSel!==sym||view!=='st')return;stCur=d;drawSt(d)}
   catch(_){if(stSel===sym)one.innerHTML='<a class="st-back" href="#st">← 전체 종목</a><div class="msg">종목 자료를 불러오지 못했습니다.</div>'}
+}
+// 왼쪽 고정 목록: 큰 분류 › 종목. 분류는 접고 펼 수 있고, 좁은 화면에서는 목록 전체를 접어 둔다
+let stSideL=null;
+function drawStSide(L){
+  const el=document.getElementById('stSide');
+  if(stSideL!==L){
+    stSideL=L;const g=new Map();
+    for(const s of L.stocks){const k=s.path[0]||'미분류';if(!g.has(k))g.set(k,[]);g.get(k).push(s)}
+    el.innerHTML=`<button type="button" class="swb" aria-expanded="false">종목 목록 ▾</button><div class="swd"><a class="all" href="#st">전체 종목</a>${[...g].map(([k,v])=>
+      `<details class="g" open><summary>${esc(k)}<small>${v.length}</small></summary>${v.map(s=>s.hasData?`<a href="${stHref(s.symbol)}" data-s="${esc(s.symbol)}" title="${esc(s.name)} ${esc(s.symbol)}">${esc(s.name)}</a>`:'').join('')}</details>`).join('')}</div>`;
+    el.querySelector('.swb').onclick=e=>e.currentTarget.setAttribute('aria-expanded',String(el.classList.toggle('open')));
+    const nav=document.querySelector('.gnav');if(nav&&getComputedStyle(nav).position==='sticky')el.style.setProperty('--st-top',nav.offsetHeight+12+'px');
+  }
+  el.querySelectorAll('a').forEach(a=>{const on=a.dataset.s?a.dataset.s===stSel:!stSel;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    if(on&&a.dataset.s){const d=a.closest('details.g');if(d)d.open=true}});
+  el.classList.remove('open');el.querySelector('.swb').setAttribute('aria-expanded','false');
 }
 function drawStList(L){
   document.getElementById('stSub').textContent=`${L.stocks.length}종목 · ${L.exportedAtText} 받음`;

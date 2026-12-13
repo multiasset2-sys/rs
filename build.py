@@ -865,13 +865,13 @@ def write_stocks(key: bytes | None) -> dict | None:
         state = stocks.open_state(state_raw, ckey) if ckey else None
     except Exception as e:
         log.info("종목정리: 사이트의 누적 자료를 읽지 못함 (%s)", type(e).__name__)
-    files, sealed = None, None
+    files, sealed, pending = None, None, None
     try:
         got = stocks.collect(state, ckey)
         if got is None:
             log.info("종목정리: 묶음이나 키가 없어 만들지 않음 (stocks/pack.enc, RS_CONTENT_KEY)")
         else:
-            files, state_raw = got
+            files, state_raw, pending = got
     except Exception as e:  # 종목정리 탭 문제로 RS 갱신 전체를 멈추지 않는다
         log.warning("종목정리 자료를 만들지 못했습니다: %s", e)
         if key:
@@ -895,6 +895,11 @@ def write_stocks(key: bytes | None) -> dict | None:
         (tmpdir / f"{name}.bin").write_bytes(blob)
     if state_raw:
         (tmpdir / f"{stocks.STATE_FILE}.bin").write_bytes(state_raw)
+    import stock_calls
+    calls_key = stock_calls.calls_key()
+    if calls_key:  # 콜 정리 예약 작업이 읽는 목록. 수집에 실패한 날은 빈 목록을 둔다
+        (tmpdir / f"{stocks.PENDING_FILE}.bin").write_bytes(stock_calls.seal(calls_key, json.dumps({"pending": pending or []}, ensure_ascii=False).encode("utf-8")))
+        log.info("종목정리: 정리가 비어 있는 최근 콜 %d건", len(pending or []))
     shutil.rmtree(ST_DIR, ignore_errors=True)
     tmpdir.rename(ST_DIR)
     n = len(files or sealed) - 1

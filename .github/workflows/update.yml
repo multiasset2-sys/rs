@@ -80,6 +80,8 @@ jobs:
           # 종목정리 탭 수집기가 쓰는 값: DART 공시 API 키, SEC가 요구하는 연락처 User-Agent. 없으면 그 출처의 자료만 빠진다
           DART_API_KEY: ${{ secrets.RS_DART_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.RS_SEC_USER_AGENT }}
+          # 정리가 비어 있는 최근 콜 목록(st/_pending.bin)을 잠그는 키. 콜 정리 예약 작업이 같은 키로 읽는다
+          RS_CALLS_KEY: ${{ secrets.RS_CALLS_KEY }}
           # 예약 실행은 항상 전체(한국·미국 종가). 수동 실행은 고른 방식대로. 텔레그램 묶음이 올라와 도는 실행은 한국만
           RS_MODE: ${{ ((github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'kr')) && 'kr') || 'full' }}
         run: python build.py
