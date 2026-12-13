@@ -41,6 +41,7 @@ OUT_HTML = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data" / "rs_data.json"
 CHART_DIR = ROOT / "chart"
 IND_DIR = ROOT / "ind"
+TG_DIR = ROOT / "tg"
 TEMPLATE = ROOT / "template.html"
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -801,6 +802,33 @@ def write_industry(key: bytes | None, px: dict | None = None) -> list[dict]:
     return index
 
 
+def write_telegram(key: bytes | None) -> list[dict]:
+    """텔레그램 탭: 정리마다 tg/<id>. 비밀번호가 있으면 .bin으로 암호화한다. 반환값은 정리 목록(최근 것부터)."""
+    import telegram
+    try:
+        out = telegram.build_outputs()
+    except Exception as e:  # 텔레그램 탭 문제로 RS 갱신 전체를 멈추지 않는다
+        log.warning("텔레그램 정리를 만들지 못했습니다: %s", e)
+        out = None
+    if not out:
+        log.info("텔레그램 정리 없음 (telegram/pack.enc 또는 RS_CONTENT_KEY 확인)")
+        shutil.rmtree(TG_DIR, ignore_errors=True)
+        return []
+    index, files = out
+    tmpdir = TG_DIR.with_name(TG_DIR.name + ".tmp")
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    tmpdir.mkdir()
+    for name, raw in files.items():
+        if key:
+            (tmpdir / f"{name}.bin").write_bytes(seal(key, raw))
+        else:
+            (tmpdir / f"{name}.json").write_bytes(raw)
+    shutil.rmtree(TG_DIR, ignore_errors=True)
+    tmpdir.rename(TG_DIR)
+    log.info("텔레그램 정리 %d건: %s", len(files), TG_DIR)
+    return index
+
+
 def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None, ind_px: dict | None = None) -> None:
     # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
     tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
@@ -819,6 +847,7 @@ def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None, 
     tmpdir.rename(CHART_DIR)
     log.info("일봉 파일 %d개: %s", len(charts) + len(extra_bins or {}), CHART_DIR)
     data["ind"] = write_industry(key, ind_px)
+    data["tg"] = write_telegram(key)
     OUT_JSON.parent.mkdir(exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     tmp = OUT_JSON.with_suffix(".tmp")

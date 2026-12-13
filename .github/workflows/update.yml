@@ -7,6 +7,10 @@ on:
     - cron: "5 7 * * 1-5"
     # 매주 토요일 09:00 KST: 상장폐지·신규상장·S&P500 편입·편출을 반영해 종목 목록을 갱신한 뒤 사이트를 다시 만든다
     - cron: "0 0 * * 6"
+  # 텔레그램 정리 묶음이 올라오면(매일 9시 예약 작업 뒤) 사이트를 다시 만든다. 주가는 한국만 다시 계산한다(약 3분)
+  push:
+    branches: [main]
+    paths: ["telegram/pack.enc"]
   workflow_dispatch:             # Actions 탭에서 수동 실행
     inputs:
       mode:
@@ -61,10 +65,10 @@ jobs:
           # 비밀번호가 없으면 공개로 올리지 않고 실패한다.
           RS_PASSWORD: ${{ secrets.RS_PASSWORD }}
           RS_REQUIRE_PASSWORD: "1"
-          # 업종 분석 묶음(industry/pack.enc)을 푸는 키. 공개 저장소라 원본 대신 암호화 묶음만 올린다
+          # 업종 분석 묶음(industry/pack.enc)과 텔레그램 정리 묶음(telegram/pack.enc)을 푸는 키. 공개 저장소라 원본 대신 암호화 묶음만 올린다
           RS_CONTENT_KEY: ${{ secrets.RS_CONTENT_KEY }}
-          # 예약 실행은 항상 전체(한국·미국 종가). 수동 실행은 고른 방식대로
-          RS_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'kr' && 'kr') || 'full' }}
+          # 예약 실행은 항상 전체(한국·미국 종가). 수동 실행은 고른 방식대로. 텔레그램 묶음이 올라와 도는 실행은 한국만
+          RS_MODE: ${{ ((github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'kr')) && 'kr') || 'full' }}
         run: python build.py
 
       - name: 페이지 준비
@@ -73,6 +77,7 @@ jobs:
           cp dashboard.html _site/index.html
           cp -R chart _site/chart
           if [ -d ind ]; then cp -R ind _site/ind; fi
+          if [ -d tg ]; then cp -R tg _site/tg; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

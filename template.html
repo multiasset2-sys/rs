@@ -145,12 +145,12 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .map-tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 9px;font-size:12px;z-index:5;white-space:nowrap;line-height:1.5}
 .map-tip b{font-size:13px}
 @media(max-width:600px){.tabs button{padding:6px 14px}.tools{width:100%}#q{flex:1 1 140px;width:auto}.c-name{width:140px;min-width:140px;max-width:140px}}
-/* 상단 탭: RS 현황 / 업종 분석 */
+/* 상단 탭: RS 현황 / 업종 분석 / 텔레그램 */
 .gnav{display:flex;gap:4px;align-items:center;background:var(--navy);border-radius:6px;padding:5px;margin-bottom:18px}
 .gnav button{font:inherit;font-size:14px;font-weight:600;color:#c9d3e3;background:none;border:0;border-radius:4px;padding:8px 18px;cursor:pointer;min-height:38px}
 .gnav button:hover{color:#fff}
 .gnav button[aria-current=page]{background:var(--bg);color:var(--ink)}
-#vRs[hidden],#vInd[hidden]{display:none}
+#vRs[hidden],#vInd[hidden],#vTg[hidden]{display:none}
 /* 업종 분석 */
 .itabs{display:flex;flex-wrap:wrap;gap:0 2px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .itabs button{font:inherit;font-size:14px;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:9px 11px 7px;cursor:pointer;min-height:40px;white-space:nowrap}
@@ -219,11 +219,27 @@ body.co-open{overflow:hidden}
 .md-a .flow i{font-style:normal;color:var(--mute)}
 .md-a pre{background:var(--head);padding:10px;border-radius:6px;overflow:auto;font-size:12.5px}
 @media(max-width:760px){.co-g{grid-template-columns:minmax(0,1fr)}.co-p{padding:16px 14px 20px}.co-h{top:-16px}}
+/* 텔레그램: 왼쪽 정리 글, 오른쪽 언급 집계표 */
+.tg-g{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:8px 40px;align-items:start}
+.tg-a{font-size:14.5px;line-height:1.7;max-width:840px}
+.tg-a h2{font-size:17px;margin:30px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.tg-a h3{font-size:15px;margin:20px 0 6px}
+.tg-a li{margin-bottom:8px}
+.tg-a a{color:var(--blue);text-decoration:none;font-size:.88em;white-space:nowrap}
+.tg-a a:hover{text-decoration:underline}
+#tgOld{align-self:center;margin-left:8px;font-size:13px;min-height:32px}#tgOld.on{border-color:var(--navy);color:var(--ink);font-weight:600}
+.tg-m{color:var(--mute);font-size:12.5px;line-height:1.5;margin:0 0 16px}
+.tg-s section{margin-bottom:24px}
+.tg-s h3{font-size:13.5px;margin:0 0 3px}
+.tg-s p{color:var(--mute);font-size:12px;margin:0 0 6px}
+.tg-s .co-t{font-size:12.5px}.tg-s .co-t th,.tg-s .co-t td{padding:5px 8px;white-space:normal}
+.tg-s .co-t td:nth-child(2){font-weight:600}.tg-s .co-t td:nth-child(n+3){color:var(--mute)}
+@media(max-width:1000px){.tg-g{grid-template-columns:minmax(0,1fr)}.tg-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;margin-top:20px;border-top:1px solid var(--line);padding-top:20px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="gnav" id="gnav" aria-label="화면"><button type="button" data-v="rs" aria-current="page">RS 현황</button><button type="button" data-v="ind" aria-current="false">업종 분석</button></nav>
+  <nav class="gnav" id="gnav" aria-label="화면"><button type="button" data-v="rs" aria-current="page">RS 현황</button><button type="button" data-v="ind" aria-current="false">업종 분석</button><button type="button" data-v="tg" aria-current="false">텔레그램</button></nav>
   <div id="vRs">
   <div class="top"><h1>RS 현황</h1><span class="asof" id="asof"></span></div>
   <div class="bar">
@@ -255,6 +271,13 @@ body.co-open{overflow:hidden}
     <div id="indBody"></div>
     <p class="note">업종 지도는 Claude 대화에서 정리한 자료입니다. 지도 안의 주가·시가총액은 매일 장 마감 후 갱신하고(해외는 거래소별 최근 종가, 원화 시가총액은 환율 변화 반영), 실적과 기업 설명은 지도를 만든 날 기준입니다. 종목을 누르면 뜨는 분석 팝업의 RS 점수·차트·현재 시가총액은 매일 갱신되는 RS 현황 값을 씁니다(국내 상장사, S&amp;P500 종목).<br>
     서술형 분석은 지도에 있는 국내외 상장사에 붙습니다. 해외 기업 분석은 회사 연차보고서와 실적 발표를 바탕으로 썼습니다.</p>
+  </div>
+  <div id="vTg" hidden>
+    <div class="top"><h1>텔레그램</h1><span class="asof" id="tgSub"></span></div>
+    <div class="itabs" id="ttabs" role="tablist" aria-label="정리 날짜"></div>
+    <div id="tgBody"></div>
+    <p class="note">증권사·애널리스트 텔레그램 채널에 올라온 게시물을 매일 오전 9시에 Claude가 읽고 정리한 글입니다(종목 트래커의 텔레그램 정리와 같은 글). 휴장일에는 정리하지 않고 다음 영업일에 그 사이 게시물까지 한꺼번에 다룹니다. 괄호 안 출처를 누르면 원래 게시물이 새 탭으로 열립니다.<br>
+    집계표의 채널은 그 이름·낱말을 언급한 채널 수, 평소는 직전 구간들에서 차지하던 언급 비중대로라면 이번 구간에 언급했을 채널 수입니다. 애널리스트의 의견을 옮긴 것이며 투자 권유가 아닙니다.</p>
   </div>
 </div>
 <div id="pop" hidden></div>
@@ -540,16 +563,17 @@ function drawSel(i0,i1){
   g.innerHTML=h}
 
 /* ---------- 업종 분석 탭 ---------- */
-let view='rs',indSel=null,indMap=null,anaP=null,coCur=null;const indCache=new Map();
-const vRs=document.getElementById('vRs'),vInd=document.getElementById('vInd'),co=document.getElementById('co'),coP=document.getElementById('coP');
+let view='rs',indSel=null,indMap=null,anaP=null,coCur=null,tgSel=null;const indCache=new Map(),tgCache=new Map();
+const vRs=document.getElementById('vRs'),vInd=document.getElementById('vInd'),vTg=document.getElementById('vTg'),co=document.getElementById('co'),coP=document.getElementById('coP');
 function loadBin(path){return fetch(path+(ENC?'.bin':'.json')).then(r=>{if(!r.ok)throw new Error(r.status);return ENC?r.arrayBuffer().then(b=>unseal(KEY,b)).then(JSON.parse):r.json()})}
 function loadInd(slug){if(!indCache.has(slug))indCache.set(slug,loadBin('ind/'+slug).catch(e=>{indCache.delete(slug);throw e}));return indCache.get(slug)}
 const loadAna=()=>anaP||(anaP=loadBin('ind/ana').catch(()=>{anaP=null;return {}}));
 function setHash(h){try{history.replaceState(null,'','#'+h)}catch(_){location.hash=h}}
 function setView(v,slug){
-  view=v;vRs.hidden=v!=='rs';vInd.hidden=v!=='ind';hidePop();
+  view=v;vRs.hidden=v!=='rs';vInd.hidden=v!=='ind';vTg.hidden=v!=='tg';hidePop();
   document.querySelectorAll('#gnav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   if(v==='ind'){if(slug!==undefined||!indSel)openInd(slug===undefined?indSel:slug);else{drawItabs();setHash('ind/'+indSel)}}
+  else if(v==='tg')openTg(slug===undefined?tgSel:slug);
   else{setHash(tab);drawMap();setHH()}
 }
 function drawItabs(){
@@ -575,6 +599,37 @@ async function openInd(slug){
 addEventListener('message',e=>{const d=e.data,f=document.getElementById('indFrame');if(!d||!d.rsind||!f||e.source!==f.contentWindow)return;
   if(d.h){const h=Math.max(480,d.h);if(Math.abs(h-f.offsetHeight)>2)f.style.height=h+'px'}
   if(d.id&&indMap)openCo(indMap,String(d.id))});
+
+/* ---------- 텔레그램 탭 ---------- */
+// 정리 목록은 DATA.tg(최근 것부터), 글과 집계표는 누를 때 tg/<id>를 받아 푼다
+const TG_TABS=10,tgFmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function tgT(iso,time){const p={};tgFmt.formatToParts(new Date(iso)).forEach(x=>p[x.type]=x.value);return `${p.month}.${p.day}(${p.weekday})`+(time?` ${p.hour}:${p.minute}`:'')}
+function loadTg(s){if(!tgCache.has(s))tgCache.set(s,loadBin('tg/'+s).catch(e=>{tgCache.delete(s);throw e}));return tgCache.get(s)}
+function drawTtabs(){
+  const L=DATA.tg||[];
+  document.getElementById('tgSub').textContent=L.length?`정리 ${L.length}건 · 최근 ${tgT(L[0].to,1)}까지`:'';
+  // 최근 10건은 탭으로, 그보다 오래된 정리는 고르는 칸으로
+  const old=L.slice(TG_TABS),inOld=old.some(i=>i.s===tgSel);
+  document.getElementById('ttabs').innerHTML=L.slice(0,TG_TABS).map(i=>`<button type="button" role="tab" data-s="${esc(i.s)}" aria-selected="${i.s===tgSel}" title="${esc(tgT(i.from,1))} ~ ${esc(tgT(i.to,1))} · 게시물 ${esc(i.posts)}건">${esc(tgT(i.to))}</button>`).join('')+
+    (old.length?`<select id="tgOld" aria-label="이전 정리"${inOld?' class="on"':''}><option value="">이전 정리 ${old.length}건</option>${old.map(i=>`<option value="${esc(i.s)}"${i.s===tgSel?' selected':''}>${esc(tgT(i.to))}</option>`).join('')}</select>`:'');
+}
+function tgTable(title,note,rows,usual){
+  const u=v=>v==null?'–':(+v).toFixed(1);
+  return `<section><h3>${esc(title)}</h3>${note?`<p>${esc(note)}</p>`:''}`+(rows&&rows.length?`<table class="co-t"><thead><tr><th>이름</th><th>채널</th>${usual?'<th>평소</th>':''}<th>게시물</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.channels)}</td>${usual?`<td>${u(r.usual)}</td>`:''}<td>${esc(r.posts)}</td></tr>`).join('')+'</tbody></table>':'<p>해당 없음</p>')+'</section>'}
+async function openTg(slug){
+  const body=document.getElementById('tgBody'),L=DATA.tg||[];
+  if(!L.length){tgSel=null;drawTtabs();setHash('tg');body.innerHTML='<p class="ind-hint">텔레그램 정리가 아직 없습니다.</p>';return}
+  if(!slug||!L.some(i=>i.s===slug))slug=L[0].s;
+  tgSel=slug;drawTtabs();setHash('tg/'+slug);
+  body.innerHTML='<div class="msg">정리 불러오는 중…</div>';
+  try{
+    const d=await loadTg(slug);if(tgSel!==slug)return;
+    const has=d.base>0,miss=[d.truncated.length?`일부만 받은 채널 ${d.truncated.length}곳`:'',d.failed.length?`수집 실패 ${d.failed.length}곳`:''].filter(Boolean).join(' · ');
+    body.innerHTML=`<div class="tg-g"><article class="md-a tg-a"><p class="tg-m">${esc(tgT(d.from,1))} ~ ${esc(tgT(d.to,1))} · 게시물 ${(+d.posts).toLocaleString()}건 · 채널 ${esc(d.channels)}곳${miss?' · '+miss:''}</p>${md(d.body)}</article>`+
+      `<aside class="tg-s" aria-label="언급 집계">${tgTable('언급이 늘어난 항목',has?`평소 = 직전 ${d.base}개 구간의 언급 비중 기준`:'비교할 이전 구간이 없습니다',d.rising,true)}${tgTable('많이 언급된 기업','',d.companies,has)}${tgTable('많이 언급된 주제','',d.themes,has)}</aside></div>`;
+  }catch(_){if(tgSel===slug)body.innerHTML='<div class="msg">정리를 불러오지 못했습니다.</div>'}
+}
 
 /* 업종 분석: 기업 찾기 (모든 업종 지도의 기업 이름·종목코드·해외 티커) */
 const iq=document.getElementById('iq'),iqL=document.getElementById('iqL');let iqHits=[],iqAt=-1,iqAll=null;
@@ -621,7 +676,7 @@ const rowOf=c=>{if(!c.code)return null;const r=byCode.get(c.code)||byCode.get(c.
 const capOf=(c,r)=>r&&isKR(r)&&r.cap!=null?r.cap:c.px?.cap??null;
 const priceOf=c=>c.px?.now??null;
 const dDate=d=>d?`${String(d).slice(0,4)}.${String(d).slice(4,6)}.${String(d).slice(6,8)}`:'';
-function mdInline(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>')}
+function mdInline(t){return esc(t).replace(/\[([^\]]+)\]\((https:\/\/t\.me\/[A-Za-z0-9_]+\/\d+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>')}
 function md(src){
   const L=String(src||'').replace(/\r/g,'').split('\n');let h='',i=0;
   const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
@@ -717,7 +772,7 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
 }else{
   document.getElementById('asof').textContent=`한국 ${DATA.asof.kr}${DATA.asof.krt?' '+DATA.asof.krt:''} · 미국 ${DATA.asof.us} 종가`;
   // 10분마다 새로고침. 차트를 고정해 두었거나 입력 중이면 다음으로 미룬다
-  setInterval(()=>{const a=document.activeElement;if(view==='ind'||!co.hidden||pinned()||(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&a.id!=='maOnly'))return;location.reload()},600000);
+  setInterval(()=>{const a=document.activeElement;if(view!=='rs'||!co.hidden||pinned()||(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&a.id!=='maOnly'))return;location.reload()},600000);
   document.getElementById('asof').title=`${DATA.generated} 업데이트`;
   if(ENC){const lb=document.createElement('button');lb.type='button';lb.className='lockbtn';lb.textContent='잠그기';lb.title='이 기기에 기억된 비밀번호를 지우고 잠급니다';
     lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
@@ -743,11 +798,13 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('cap').addEventListener('change',e=>{capMin=+e.target.value;body()});
   document.getElementById('sec').addEventListener('change',e=>{secSel=e.target.value;body()});
   document.getElementById('maOnly').addEventListener('change',e=>{maOnly=e.target.checked;save();body()});
-  window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h)){const sl=h.slice(4)||null;if(view!=='ind'||sl!==indSel)setView('ind',sl)}else if(TABS.some(t=>t.id===h)){tab=h;if(view!=='rs')setView('rs');render()}});
+  window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h)){const sl=h.slice(4)||null;if(view!=='ind'||sl!==indSel)setView('ind',sl)}else if(/^tg(\/|$)/.test(h)){const sl=h.slice(3)||null;if(view!=='tg'||sl!==tgSel)setView('tg',sl)}else if(TABS.some(t=>t.id===h)){tab=h;if(view!=='rs')setView('rs');render()}});
   document.getElementById('gnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b&&b.dataset.v!==view)setView(b.dataset.v)});
   document.getElementById('itabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openInd(b.dataset.s===indSel?null:b.dataset.s)});
   document.getElementById('indBody').addEventListener('click',e=>{if(e.target.id==='indClose')openInd(null)});
-  {const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h))setView('ind',h.slice(4)||null)}
+  document.getElementById('ttabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&b.dataset.s!==tgSel)openTg(b.dataset.s)});
+  document.getElementById('ttabs').addEventListener('change',e=>{if(e.target.id==='tgOld'&&e.target.value)openTg(e.target.value)});
+  {const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h))setView('ind',h.slice(4)||null);else if(/^tg(\/|$)/.test(h))setView('tg',h.slice(3)||null)}
   const tb=document.getElementById('tb');
   // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
   const HOVER='td.spark,td.c-name';

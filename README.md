@@ -91,7 +91,7 @@ tail -50 logs/build.log
 
 ## 업종 분석 탭
 
-맨 위 남색 줄에서 **RS 현황**과 **업종 분석**을 오간다. 업종 분석은 Claude 대화에서 만든 업종별 기업 지도 28개를 탭으로 늘어놓고,
+맨 위 남색 줄에서 **RS 현황**, **업종 분석**, **텔레그램**을 오간다. 업종 분석은 Claude 대화에서 만든 업종별 기업 지도 28개를 탭으로 늘어놓고,
 업종을 누르면 그 지도가 아래에 펼쳐진다(같은 업종을 다시 누르면 접힘). 지도에서 기업을 누르면 종목 분석 팝업이 뜬다.
 
 - 팝업: 시가총액·PER·영업이익률·RS 국면, 6개월 일봉(RS 현황에 있는 종목), 기업 개요, 서술형 분석, 자동 진단, 실적 표, 같은 분야 기업.
@@ -107,12 +107,32 @@ tail -50 logs/build.log
 .venv/bin/python industry.py pack                          # 암호화 묶음 갱신 → industry/pack.enc 커밋
 ```
 
+## 텔레그램 탭
+
+증권사·애널리스트 텔레그램 채널 정리 글을 날짜별로 보여준다. 왼쪽은 정리 글(출처를 누르면 원래 게시물), 오른쪽은 언급 집계표 세 개
+(언급이 늘어난 항목, 많이 언급된 기업, 많이 언급된 주제). 최근 10건은 날짜 탭으로, 그보다 오래된 것은 "이전 정리" 칸에서 고른다.
+
+- 글을 여기서 새로 쓰지 않는다. 매일 9시 예약 작업(종목 트래커: 텔레그램 정리)이 이 Mac의
+  `~/Desktop/클로드/stock-tracker/.telegram-digest/<id>/`에 남기는 정리 글(`digest.md`)과 집계(`raw.json`)를 그대로 가져온다.
+  게시물 수집을 여기서 다시 부르면 그 작업의 정리 구간이 어긋나므로 부르지 않는다.
+- 저장소가 공개라 콘텐츠 키로 암호화한 `telegram/pack.enc`만 올린다. 빌드할 때 풀어 사이트 비밀번호로 다시 암호화해 `tg/`에 쓴다.
+- 종목 트래커 폴더는 14일 지난 정리를 지우지만 묶음은 이미 담은 것을 계속 갖고 있고, 최근 60건만 남긴다.
+- `telegram/pack.enc`가 GitHub에 올라오면 워크플로가 바로 돌아 사이트를 다시 만든다(주가는 한국만 다시 계산, 약 3분).
+
+```bash
+.venv/bin/python telegram.py pack      # 새 정리를 telegram/pack.enc 에 더하기
+.venv/bin/python telegram.py publish   # pack 후 바뀌었으면 그 파일만 커밋하고 올리기 → 사이트 갱신
+.venv/bin/python telegram.py check     # 묶음에 든 정리 목록
+```
+
 ## 파일
 
 - `build.py` 데이터 수집·계산, `dashboard.html` 생성
 - `template.html` 대시보드 화면 (데이터 자리만 비어 있음)
 - `industry.py` 업종 분석 탭 자료 (지도 가져오기·암호화 묶음·빌드용 추출)
 - `industry/pack.enc` 업종 지도와 서술형 분석의 암호화 묶음
+- `telegram.py` 텔레그램 탭 자료 (9시 예약 작업의 정리 글 가져오기·암호화 묶음)
+- `telegram/pack.enc` 텔레그램 정리 글과 언급 집계의 암호화 묶음
 - `run.sh` launchd가 부르는 실행 스크립트
 - `com.jastock.rs-dashboard.plist` 예약 설정 원본 (`~/Library/LaunchAgents/`에 복사해 사용)
 - `data/rs_data.json` 마지막 계산 결과
