@@ -165,6 +165,7 @@ git add stocks/pack.enc && git commit -m "종목정리: 오라클 추가" && git
 3. `.github/workflows/stocks-ingest.yml`이 글을 `stocks/pack.enc`에 합치고 사이트를 다시 만든다. 이미 있는 정리는 덮어쓰지 않는다.
 
 - 원문은 stockanalysis.com 의 공개 원문 페이지에서 받는다. 거기에 없는 종목이나 아직 올라오지 않은 콜은 건너뛰고 다음 실행에서 다시 본다.
+- 열린 지 3일이 지나도 거기에 원문이 없는 콜은 이 Mac의 예약 작업(`rs-dashboard-calls-yahoo`, 월~토 10:30)이 Claude 앱의 브라우저로 Yahoo Finance 원문을 읽어 정리한다(`stocks/RUN_CALLS_YAHOO.md`, `stock_calls.py yahoo-list`·`yahoo-finish`). Yahoo·인베스팅닷컴 등은 자동 요청을 받지 않아 클라우드에서는 읽지 못한다. 이 작업은 Mac이 켜져 있고 Claude 앱이 실행 중일 때만 돈다.
 - 클라우드 환경의 네트워크 허용 목록에 `stockanalysis.com`, `multiasset2-sys.github.io`가 있어야 한다.
 - `RS_CALLS_KEY`는 GitHub Secret, 이 Mac의 `~/.config/rs-dashboard/calls.key`, 클라우드 환경의 환경 변수 세 곳에 같은 값으로 둔다. 이 키로는 대기 목록만 읽을 수 있다.
 

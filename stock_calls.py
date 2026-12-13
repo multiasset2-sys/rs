@@ -4,6 +4,10 @@
   python3 stock_calls.py check <폴더>   쓴 글 점검
   python3 stock_calls.py finish <폴더>  암호화해서 claude/calls-… 가지에 올린다(워크플로가 묶음에 합친다)
 
+이 Mac의 보조 작업(stocks/RUN_CALLS_YAHOO.md): 위 출처에 원문이 없는 콜만, Claude 앱의 브라우저로 Yahoo Finance 원문을 읽어 정리한다.
+  python stock_calls.py yahoo-list            대상 콜과 열어 볼 주소, 작업 폴더
+  python stock_calls.py yahoo-finish <폴더>   묶음(stocks/pack.enc)에 바로 넣고 main 에 올린다
+
 어떤 콜이 비어 있는지는 사이트 빌드가 st/_pending.bin 으로 올려 둔다(RS_CALLS_KEY 로 암호화. 종목 목록을 공개하지 않으려는 것).
 원문은 stockanalysis.com 의 공개 원문 페이지에서 받는다. 받지 못한 콜은 건너뛰고 다음 실행에서 다시 본다.
 정리 글은 공개 키(telegram/pub.pem)로 암호화하므로 이 작업은 새 글을 넣을 수만 있고 기존 글은 읽지 못한다.
@@ -33,6 +37,8 @@ MAX_CALLS = 6          # 한 번에 다루는 콜 수
 DATE_SLACK_DAYS = 10   # 콜 날짜와 원문 날짜가 이보다 벌어지면 다른 콜로 본다
 MIN_TRANSCRIPT = 8000  # 이보다 짧은 원문은 온전하지 않은 것으로 본다
 MAX_CHARS = 20000
+YAHOO_AFTER_DAYS = 3   # 콜이 열린 지 이만큼 지나도 원문 출처에 없으면 이 Mac의 보조 작업이 Yahoo 에서 읽는다
+YAHOO_MAX = 4
 EXCHANGES = {"KS": "krx", "KQ": "krx", "T": "tyo"}
 MONTHS = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
 
@@ -179,6 +185,87 @@ def prepare() -> None:
         print("원문 출처 접속이 모두 막혔습니다: 클라우드 환경의 네트워크 허용 목록에 stockanalysis.com 이 있어야 합니다")
 
 
+def read_pending() -> list[dict]:
+    key = calls_key()
+    if not key:
+        sys.exit("RS_CALLS_KEY 가 없습니다")
+    try:
+        return json.loads(unseal(key, fetch(f"{SITE}st/_pending.bin?t={int(time.time())}")))["pending"]
+    except FetchError as e:
+        sys.exit(f"정리할 콜 목록을 받지 못했습니다({e})")
+
+
+def yahoo_list() -> None:
+    """원문 출처에 없는 채로 며칠 지난 콜. 글은 사람이 쓰는 브라우저(Claude 앱)로 Yahoo 원문을 읽고 쓴다."""
+    now, targets, notes = datetime.now(timezone.utc), [], []
+    for call in read_pending():
+        label = f"{call['symbol']} {call['name']} {call['quarter']}"
+        if not call["url"].startswith("https://finance.yahoo.com/quote/"):
+            continue
+        if (now - datetime.fromisoformat(call["date"].replace("Z", "+00:00"))).days < YAHOO_AFTER_DAYS:
+            notes.append(f"{label}: 열린 지 {YAHOO_AFTER_DAYS}일이 안 됨(클라우드 작업이 먼저 본다)")
+            continue
+        try:
+            find_transcript(call["symbol"], call["quarter"], call["date"])
+            notes.append(f"{label}: 원문 출처에 있음(클라우드 작업이 정리한다)")
+            continue
+        except LookupError:
+            pass
+        except FetchError as e:
+            if e.code != 404:
+                notes.append(f"{label}: 원문 출처 확인 실패({e}), 이번에는 건너뜀")
+                continue
+        if len(targets) < YAHOO_MAX:
+            targets.append(call)
+    for line in notes:
+        print("대상 아님  " + line)
+    if not targets:
+        print("SKIP: Yahoo 에서 읽을 콜이 없습니다")
+        return
+    out = Path(tempfile.mkdtemp(prefix="rs-calls-yahoo-"))
+    print(f"DIR: {out}")
+    for call in targets:
+        d = out / folder_of(call)
+        d.mkdir()
+        (d / "meta.json").write_text(json.dumps({**call, "sourceUrl": call["url"], "sourceName": "Yahoo Finance (자동 정리)"}, ensure_ascii=False), encoding="utf-8")
+        print(f"{d.name}  {call['symbol']} {call['name']} {call['quarter']}  {call['url']}")
+
+
+def yahoo_finish(out: Path) -> None:
+    """이 Mac에서만 쓴다(콘텐츠 키가 있어야 한다). 묶음에 바로 넣고 stocks/pack.enc 만 커밋해 main 에 올린다."""
+    import stocks
+    from tg_daily import git
+    notes = load(out)
+    if not notes:
+        print("올릴 글이 없습니다")
+        return
+    r = git("pull", "-q", "--rebase", "--autostash", "origin", "main", check=False)
+    if r.returncode != 0:
+        sys.exit(f"최신 내용을 받지 못했습니다: {r.stderr.strip()[-300:]}")
+    key = stocks._key()
+    docs, added = stocks.read_docs(stocks.PACK, key), 0
+    for n in notes:
+        if not any(s["symbol"] == n["symbol"] for s in docs.get("stocks", [])):
+            print(f"등록되지 않은 종목이라 넣지 않음: {n['symbol']}")
+            continue
+        book = docs.setdefault(f"callnotes:{n['symbol']}", {})
+        if n["url"] in book:
+            print(f"이미 정리가 있어 넣지 않음: {n['symbol']} {n['quarter']}")
+            continue
+        book[n["url"]] = {"management": n["management"], "qa": n["qa"], "updatedAt": stocks._now(), "sourceName": n["sourceName"]}
+        added += 1
+    if not added:
+        print("새로 넣은 글이 없습니다")
+        return
+    stocks.write_pack(docs, key)
+    git("add", "--", "stocks/pack.enc")
+    git("commit", "-q", "-m", f"콜 정리 반영 {added}건", "--", "stocks/pack.enc")
+    r = git("push", "-q", "origin", "HEAD:main", check=False)
+    if r.returncode != 0:
+        sys.exit(f"올리기 실패(커밋은 이 Mac에 남아 있음): {r.stderr.strip()[-300:]}")
+    print(f"올림: 콜 정리 {added}건 → 몇 분 안에 사이트에 반영됩니다")
+
+
 def load(out: Path) -> list[dict]:
     notes, problems = [], []
     for d in sorted(p for p in out.iterdir() if (p / "meta.json").exists()):
@@ -231,5 +318,9 @@ if __name__ == "__main__":
         print(f"통과 {len(load(Path(args[1])))}건")
     elif len(args) == 2 and args[0] == "finish":
         finish(Path(args[1]))
+    elif args == ["yahoo-list"]:
+        yahoo_list()
+    elif len(args) == 2 and args[0] == "yahoo-finish":
+        yahoo_finish(Path(args[1]))
     else:
         sys.exit(__doc__)
