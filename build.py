@@ -701,7 +701,7 @@ def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
 
 # 업종 지도 해외 기업 시가총액(원화 환산)을 맞추는 환율. 지도 주가 단위 → Yahoo 환율 티커
 FX_TICKERS = {c: f"{c}KRW=X" for c in ("USD", "JPY", "EUR", "CNY", "HKD", "TWD", "CHF", "GBP", "SEK", "INR",
-                                         "DKK", "SGD", "AUD", "SAR", "NOK", "PLN", "BRL")}
+                                         "DKK", "SGD", "AUD", "SAR", "NOK", "PLN", "BRL", "CAD")}
 # 해외 거래소별 (시간대, 마감 시각 + 여유). 아직 마감 전인 시장의 오늘 봉은 장중 값이라 뺀다
 _EU = ("Europe/Paris", (17, 50))
 EXCH_CLOSE = {
@@ -731,7 +731,8 @@ def industry_prices(krp: dict[str, pd.DataFrame], krcap: dict[str, float]) -> di
         ip = yahoo_prices(sorted(intl)) if intl else {}
         ip = {t: closed_only(d, *exch_close(t)) for t, d in ip.items()}
         fxp = yahoo_prices(list(FX_TICKERS.values()))
-        fx = {c: fxp[t]["Close"] for c, t in FX_TICKERS.items() if t in fxp}
+        # 야후가 하루치만 주는 직접 환율(예: CNYKRW=X)은 버리고 달러를 거쳐 계산한다
+        fx = {c: fxp[t]["Close"] for c, t in FX_TICKERS.items() if t in fxp and len(fxp[t]) >= 20}
         # 원화 직접 환율이 없는 통화(리얄·즈워티·크로네 등)는 달러를 거쳐 계산한다
         miss = [c for c in FX_TICKERS if c not in fx]
         if miss and "USD" in fx:

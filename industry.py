@@ -228,6 +228,9 @@ UNIT_FX = {"달러": "USD", "엔": "JPY", "유로": "EUR", "위안": "CNY", "홍
            "헤알": "BRL"}
 
 
+FIN_FIELDS = ("r", "o", "p", "qr", "qo", "qp")
+
+
 def _span(html: str, name: str):
     i = html.find(f"const {name}=")
     if i < 0:
@@ -283,7 +286,7 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
         DT = [DT]
         for p in P.values():
             p["k"] = 0
-    n, done, latest = 0, set(), ""
+    n, done, latest, scaled = 0, set(), "", False
     old_cap = {k: v.get("cap") for k, v in P.items()}  # 요약 문장 숫자를 맞추는 데 쓴다
     for e in D:
         p = P.get(e["id"])
@@ -313,6 +316,16 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
                 a, b = _fx_at(fx, old_dates[-1]), _fx_at(fx, last.strftime("%Y%m%d"))
                 if a and b:
                     cap *= b / a
+        if foreign:
+            # 실적(억원)도 시가총액과 같은 날 환율로 맞춘다. 원본 실적은 원본 날짜의 환율로 환산돼 있다
+            ffx = (px.get("fx") or {}).get(e.get("fx") or "")
+            if ffx is not None:
+                a, b = _fx_at(ffx, old_dates[-1]), _fx_at(ffx, last.strftime("%Y%m%d"))
+                if a and b and abs(b / a - 1) > 1e-6:
+                    for f in FIN_FIELDS:
+                        if isinstance(e.get(f), list):
+                            e[f] = [None if v is None else round(v * b / a, 1) for v in e[f]]
+                    scaled = True
         if cap:
             new["cap"] = round(cap)
         if p.get("u"):
@@ -343,7 +356,8 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
                 p["c"] = c
             p.pop("k", None)
         dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-        for start, end, val in sorted([(sp[0], sp[1], dump(P)), (st[0], st[1], dump(list(master)))], reverse=True):
+        parts = [(sp[0], sp[1], dump(P)), (st[0], st[1], dump(list(master)))] + ([(sd[0], sd[1], dump(D))] if scaled else [])
+        for start, end, val in sorted(parts, reverse=True):
             html = html[:start] + val + html[end:]
         return resum(restamp(html, latest), D, old_cap, P), n
     dts, idx = [], {}
@@ -355,7 +369,8 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
             dts.append(list(key))
         p["k"] = idx[key]
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-    for start, end, val in sorted([(sp[0], sp[1], dump(P)), (st[0], st[1], dump(dts))], reverse=True):
+    parts = [(sp[0], sp[1], dump(P)), (st[0], st[1], dump(dts))] + ([(sd[0], sd[1], dump(D))] if scaled else [])
+    for start, end, val in sorted(parts, reverse=True):
         html = html[:start] + val + html[end:]
     return resum(restamp(html, latest), D, old_cap, P), n
 
