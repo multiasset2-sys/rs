@@ -97,6 +97,7 @@ tr.grp .bm{color:var(--mute);font-size:11.5px;margin-left:14px}
 tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .empty td{height:100px;text-align:center;color:var(--mute)}
 .note{color:var(--mute);font-size:12px;margin:6px 0 0;line-height:1.65}
+.rs-note{position:sticky;left:0;max-width:min(1100px,calc(100vw - 48px));margin:0;padding:14px 4px 18px}
 #pop{position:fixed;z-index:50;width:min(860px,calc(100vw - 24px));background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:12px 14px 8px;pointer-events:none}
 #pop.pin{pointer-events:auto;box-shadow:0 10px 34px rgba(0,0,0,.2)}
 #pop .x{font:inherit;font-size:16px;line-height:1;border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 4px;margin-left:8px}#pop .x:hover{color:var(--ink)}
@@ -293,13 +294,13 @@ body.co-open{overflow:hidden}
     <div id="mapBody"><svg id="mapSvg" role="img" aria-label="업종별 장기·단기 RS 점수 지도"></svg><div class="map-info" id="mapInfo"></div></div>
     <div class="map-tip" id="mapTip" hidden></div>
   </section>
-  <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
-  <p class="note">종목명이나 3개월 차트에 마우스를 올리면 6개월 일봉 차트가 크게 뜹니다. 3개월 차트를 누르면 큰 차트가 고정되고, 고정된 차트를 드래그하면 그 기간의 수익률(종가 기준)이 나옵니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
+  <div class="scroll"><table id="t"><thead id="th"></thead><tbody id="tb"></tbody></table>
+  <p class="note rs-note">종목명이나 3개월 차트에 마우스를 올리면 6개월 일봉 차트가 크게 뜹니다. 3개월 차트를 누르면 큰 차트가 고정되고, 고정된 차트를 드래그하면 그 기간의 수익률(종가 기준)이 나옵니다. 종목명을 누르면 네이버 증권 종목 페이지가 새 탭으로 열리고, 업종을 누르면 그 업종만 모아 봅니다.<br>
   업종: 한국은 네이버 증권 업종(WICS 기준)을 짧게 줄여 표시하고(예: 반도체와반도체장비 → 반도체, 전기제품 → 2차전지·전기제품), 마우스를 올리면 원래 이름이 보입니다. 미국은 네이버 증권 업종, ETF는 투자 테마입니다.<br>
   RS는 상장 시장 지수 대비 성과입니다. 코스피 종목은 코스피, 코스닥 종목은 코스닥, S&amp;P500 종목과 미국 ETF는 S&amp;P500과 비교합니다. 지수 대비 % = (1+종목 수익률) ÷ (1+지수 수익률) − 1, 순위 점수는 같은 탭 안에서 이 값을 1~99로 매긴 것입니다. 기간은 거래일 기준(1주 5일, 1개월 21일, 3개월 63일, 6개월 126일, 12개월 252일)입니다.<br>
   국면: 단기(1·3개월 점수 평균)와 장기(6·12개월 점수 평균)가 모두 80 이상이면 주도, 단기 70 이상·장기 80 미만이면 개선, 장기 70 이상·단기 50 미만이면 약화, 둘 다 30 미만이면 부진, 나머지는 중립입니다.<br>
   한국: 코스피·코스닥 보통주(우선주·스팩·ETF 제외), 네이버 증권 수정주가. 미국: Yahoo Finance 수정주가, 한글명·시총은 네이버 증권. 이 페이지는 10분마다 스스로 새로고침합니다(차트를 고정해 두었거나 입력 중이면 미룹니다).<br>
-  업데이트: 하루 한 번, 한국 장 마감 후 16:05(월~금)에 한국은 그날 종가, 미국은 전날 밤 종가로 갱신합니다. GitHub 예약 실행이라 늦어질 수 있습니다.</p>
+  업데이트: 하루 한 번, 한국 장 마감 후 16:05(월~금)에 한국은 그날 종가, 미국은 전날 밤 종가로 갱신합니다. GitHub 예약 실행이라 늦어질 수 있습니다.</p></div>
   </div>
   <div id="vInd" hidden>
     <div class="top"><h1>업종 분석</h1><span class="asof" id="indSub"></span><div class="isrch"><input id="iq" type="search" placeholder="기업명·종목코드 찾기" autocomplete="off" spellcheck="false" aria-label="업종 분석에서 기업 찾기" role="combobox" aria-expanded="false" aria-controls="iqL" aria-autocomplete="list"><ul id="iqL" role="listbox" aria-label="찾은 기업" hidden></ul></div></div>
