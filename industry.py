@@ -48,8 +48,9 @@ MAPS = [
     ("chem", "화학", "화학"),
     ("display", "디스플레이", "디스플레이"),
     ("elec", "전자부품과 가전", "전자부품·가전"),
-    ("security", "국내 보안", "보안"),
+    ("security", "보안", "보안"),
     ("internet", "인터넷과 소프트웨어", "인터넷·SW"),
+    ("dc", "AI 데이터센터", "AI 데이터센터"),
     ("game", "게임", "게임"),
     ("telecom", "통신", "통신"),
     ("media", "엔터테인먼트와 미디어", "엔터·미디어"),
@@ -343,7 +344,9 @@ def refresh_prices(html: str, px: dict) -> tuple[str, int]:
     longest = sorted(set(own.values()), key=len, reverse=True)
     if flat:
         # 날짜 목록이 하나뿐이라, 가장 긴 목록에 맞춰 중간에 빠진 날은 앞 값으로 채운다
-        master = longest[0]
+        # 해외 종목은 거래일이 달라서, 날짜 목록은 국내 종목 중 가장 긴 것을 기준으로 삼는다
+        kr_lists = [own[k] for k, p in P.items() if not p.get("u")]
+        master = max(kr_lists, key=len) if kr_lists else longest[0]
         for k, p in P.items():
             t = own[k]
             if t and master[-len(t):] != t and p.get("c"):
