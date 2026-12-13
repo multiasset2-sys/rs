@@ -12,6 +12,7 @@
 
   python telegram.py ingest [파일…]   inbox 의 새 정리를 묶음에 합치고 inbox 를 비운다
   python telegram.py check            묶음에 든 정리 목록
+  python telegram.py remove 아이디…    묶음에서 정리를 뺀다(예: 20261213T0959)
   python telegram.py keygen           암호화 키 쌍 새로 만들기(공개 키는 telegram/pub.pem, 개인 키는 이 Mac에)
 """
 from __future__ import annotations
@@ -107,6 +108,19 @@ def ingest(files: list[Path] | None = None) -> int:
     return added
 
 
+def remove(slugs: list[str]) -> None:
+    key = content_key()
+    if not key:
+        raise SystemExit(f"콘텐츠 키가 없습니다: RS_CONTENT_KEY 또는 {KEY_FILE}")
+    digests = read_pack(key)
+    for s in slugs:
+        if digests.pop(s, None) is None:
+            raise SystemExit(f"묶음에 없습니다: {s}")
+        print(f"뺌 {s}")
+    write_pack(digests, key)
+    print(f"묶음 저장: 정리 {len(digests)}건")
+
+
 def build_outputs() -> tuple[list[dict], dict[str, bytes]] | None:
     """(정리 목록, slug→정리 JSON). 목록은 최근 것부터."""
     digests = read_pack()
@@ -145,6 +159,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "ingest":
         ingest([Path(p) for p in sys.argv[2:]])
+    elif cmd == "remove" and len(sys.argv) > 2:
+        remove(sys.argv[2:])
     elif cmd == "check":
         check()
     elif cmd == "keygen":

@@ -109,13 +109,13 @@ tail -50 logs/build.log
 
 ## 텔레그램 탭
 
-국내 증권사 공식 채널과 증권사 소속 애널리스트(개인·팀) 텔레그램 채널에 올라온 게시물을 매 영업일 오전 9시에 Claude가 읽고
+국내 증권사 공식 채널과 증권사 소속 애널리스트(개인·팀) 텔레그램 채널에 올라온 게시물을 매 영업일 오전 7시 30분에 Claude가 읽고
 **매크로(금리·통화정책 / 환율·원자재 / 지수·수급) → 산업 → 종목** 차례로 정리한 글을 보여준다. 위쪽 달력에서 날짜를 누르면 그날 정리로 간다.
 
 - 산업과 종목은 언급된 것을 다 싣지 않는다. `이벤트`(실적·목표주가 변경·수주·증자 같은 일이 실제로 있었던 것), `공통`(증권사 채널 3곳 이상이 같은 논점),
   `급증`(언급한 채널 수가 직전 구간과 평소 양쪽보다 1.5배 이상, 2곳 넘게 늘어난 것) 가운데 하나에 해당하는 것만 싣고 꼬리표로 밝힌다. 기준은 `telegram/GUIDE.md`.
 - 글은 Mac이 아니라 **클라우드 예약 작업**(claude.ai/code/routines)이 쓴다. Mac이 꺼져 있어도 돈다.
-  - 매일 요약(월~금 09:00): `tg_daily.py prepare`가 t.me 공개 미리보기에서 게시물을 받아 언급을 세고, Claude가 지침대로 글을 쓴 뒤 `tg_daily.py finish`가 올린다.
+  - 매일 요약(월~금 07:30): `tg_daily.py prepare`가 t.me 공개 미리보기에서 게시물을 받아 언급을 세고, Claude가 지침대로 글을 쓴 뒤 `tg_daily.py finish`가 올린다.
     월요일 글은 주말 게시물까지, 휴장일 다음 날 글은 휴장일 게시물까지 다룬다.
   - 주간 채널 점검(토요일): `tg_channels.py scan`이 등록 채널을 모두 다시 확인해 없어지거나 90일 넘게 조용한 채널을 읽기 목록에서 빼고,
     읽는 채널들이 전달·인용한 채널에서 새 후보를 찾는다. Claude가 증권사·애널리스트 채널이 맞는 것만 넣는다. 바뀐 내용은 `telegram/CHANNELS_LOG.md`.
@@ -127,6 +127,7 @@ tail -50 logs/build.log
 ```bash
 .venv/bin/python telegram.py check                  # 묶음에 든 정리 목록
 .venv/bin/python telegram.py ingest                 # telegram/inbox 의 새 정리를 묶음에 합치기(보통 워크플로가 한다)
+.venv/bin/python telegram.py remove 20261213T0959   # 묶음에서 정리 하나 빼기(달력에서 그 날짜가 사라진다)
 .venv/bin/python tg_daily.py prepare --force --out ~/tmp/tg   # 수집·집계만 시험(저장소 밖 폴더에 재료를 만든다)
 .venv/bin/python tg_channels.py scan --out ~/tmp/tg/candidates.json   # 채널 목록 다시 확인 + 새 후보 찾기
 ```

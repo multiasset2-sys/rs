@@ -46,6 +46,7 @@ MAX_WINDOW_DAYS = 7    # 오래 쉬었다 돌 때 한 번에 다루는 최대 �
 BACKFILL_DAYS = 8      # 비교할 과거 집계가 없을 때 거슬러 올라가 만드는 기간
 BASELINE_WINDOWS = 10  # "평소"를 재는 직전 구간 수
 HISTORY_KEEP = 20
+RUN_AT = (7, 30)       # 예약 작업이 도는 시각(KST). 처음에 과거 구간을 끊을 때 쓴다
 TOP, RISING_TOP = 20, 15
 GROUP_CHARS = 60_000   # 묶음 파일 하나의 글자 수 한도
 BUSY_POSTS, BUSY_TEXT, CHANNEL_MAX = 40, 350, 120  # 게시물이 아주 많은 채널(속보 채널)
@@ -316,10 +317,10 @@ def load_history() -> list[dict]:
     return sorted(out, key=lambda w: w["to"], reverse=True)
 
 
-def nine_am_bounds(from_ms: float, to_ms: float) -> list[float]:
-    """from보다 뒤이고 to 이하인 영업일 오전 9시(KST), 오래된 순."""
+def run_time_bounds(from_ms: float, to_ms: float) -> list[float]:
+    """from보다 뒤이고 to 이하인 영업일 예약 시각(오전 7시 30분 KST), 오래된 순."""
     out = []
-    day = datetime.fromtimestamp(from_ms / 1000, KST).replace(hour=9, minute=0, second=0, microsecond=0)
+    day = datetime.fromtimestamp(from_ms / 1000, KST).replace(hour=RUN_AT[0], minute=RUN_AT[1], second=0, microsecond=0)
     while day.timestamp() * 1000 <= to_ms:
         t = day.timestamp() * 1000
         if t > from_ms and is_business_day(t):
@@ -365,10 +366,10 @@ def prepare(force: bool, out_base: str | None) -> None:
     between = lambda a, b: [p for p in posts if a < ms_of(p["at"]) <= b]
     find = build_matcher()
 
-    # 처음에는 비교할 과거 집계가 없으므로, 거슬러 받은 글을 영업일 오전 9시로 끊어 만든다
+    # 처음에는 비교할 과거 집계가 없으므로, 거슬러 받은 글을 영업일 예약 시각으로 끊어 만든다
     backfill = []
     if backfilling:
-        bounds = [fetch_since, *nine_am_bounds(fetch_since, from_ms)]
+        bounds = [fetch_since, *run_time_bounds(fetch_since, from_ms)]
         if from_ms - bounds[-1] > 3600_000:
             bounds.append(from_ms)
         for a, b in zip(bounds, bounds[1:]):
