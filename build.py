@@ -42,6 +42,7 @@ OUT_JSON = ROOT / "data" / "rs_data.json"
 CHART_DIR = ROOT / "chart"
 IND_DIR = ROOT / "ind"
 TG_DIR = ROOT / "tg"
+ST_DIR = ROOT / "st"
 TEMPLATE = ROOT / "template.html"
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -838,6 +839,58 @@ def write_telegram(key: bytes | None) -> list[dict]:
     return index
 
 
+def previous_stocks(key: bytes) -> dict[str, bytes]:
+    """지금 사이트에 올라가 있는 종목정리 파일(암호화된 그대로). 종목 트래커에서 새로 받지 못했을 때 쓴다."""
+    import stocks
+    bust = f"?t={int(time.time())}"
+
+    def one(name):
+        r = requests.get(f"{SITE_URL}st/{name}.bin{bust}", headers=UA, timeout=30)
+        r.raise_for_status()
+        return name, r.content
+
+    _, listing = one(stocks.LIST_FILE)
+    names = [s["symbol"] for s in json.loads(unseal(key, listing))["stocks"] if s.get("hasData")]  # 비밀번호가 바뀌었으면 여기서 실패
+    with ThreadPoolExecutor(8) as ex:
+        return {stocks.LIST_FILE: listing, **dict(ex.map(one, names))}
+
+
+def write_stocks(key: bytes | None) -> dict | None:
+    """종목정리 탭: st/_list(종목 표·실적 일정)와 종목마다 st/<심볼>. 종목 트래커에서 받아 그대로 싣는다."""
+    import stocks
+    files, sealed = None, None
+    try:
+        files = stocks.fetch()
+        if files is None:
+            log.info("종목정리: 키가 없어 받지 않음 (RS_STOCKS_TOKEN)")
+    except Exception as e:  # 종목정리 탭 문제로 RS 갱신 전체를 멈추지 않는다
+        log.warning("종목정리 자료를 받지 못했습니다: %s", e)
+    if files is None and key:
+        try:
+            sealed = previous_stocks(key)
+            log.info("종목정리: 사이트에 올라가 있는 지난 자료를 그대로 씀 (%d개)", len(sealed) - 1)
+        except Exception as e:
+            log.warning("종목정리: 지난 자료도 가져오지 못했습니다: %s", e)
+    if not files and not sealed:
+        shutil.rmtree(ST_DIR, ignore_errors=True)
+        return None
+    tmpdir = ST_DIR.with_name(ST_DIR.name + ".tmp")
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    tmpdir.mkdir()
+    for name, raw in (files or {}).items():
+        if key:
+            (tmpdir / f"{name}.bin").write_bytes(seal(key, raw))
+        else:
+            (tmpdir / f"{name}.json").write_bytes(raw)
+    for name, blob in (sealed or {}).items():
+        (tmpdir / f"{name}.bin").write_bytes(blob)
+    shutil.rmtree(ST_DIR, ignore_errors=True)
+    tmpdir.rename(ST_DIR)
+    n = len(files or sealed) - 1
+    log.info("종목정리 %d종목: %s", n, ST_DIR)
+    return {"n": n}
+
+
 def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None, ind_px: dict | None = None) -> None:
     # 종목별 일봉 파일: 새 폴더에 다 쓴 뒤 한 번에 바꿔 끼운다
     tmpdir = CHART_DIR.with_name(CHART_DIR.name + ".tmp")
@@ -857,6 +910,7 @@ def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None, 
     log.info("일봉 파일 %d개: %s", len(charts) + len(extra_bins or {}), CHART_DIR)
     data["ind"] = write_industry(key, ind_px)
     data["tg"] = write_telegram(key)
+    data["st"] = write_stocks(key)
     OUT_JSON.parent.mkdir(exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     tmp = OUT_JSON.with_suffix(".tmp")

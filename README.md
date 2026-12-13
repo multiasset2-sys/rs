@@ -132,6 +132,20 @@ tail -50 logs/build.log
 .venv/bin/python tg_channels.py scan --out ~/tmp/tg/candidates.json   # 채널 목록 다시 확인 + 새 후보 찾기
 ```
 
+## 종목정리 탭
+
+종목 트래커(별도 사이트)의 종목정리 화면을 보기 전용으로 옮긴 탭이다. 전체 종목 표와 이번 주 실적발표 일정, 종목을 누르면 실적·종목 분석·실적발표·밸류에이션·공시가 나온다.
+
+- 자료는 사이트를 만들 때마다(`build.py`) 종목 트래커의 읽기 전용 내보내기 주소(`/api/ingest/export`)에서 받는다. 숫자 계산과 표기는 트래커가 화면에 쓰는 것과 같은 함수로 해서 글자로 보내 주므로, 여기서는 계산하지 않고 그리기만 한다(`stocks.py`, `template.html`의 `st*` 함수).
+- 키는 GitHub Secret `RS_STOCKS_TOKEN`(트래커의 `EXPORT_TOKEN`과 같은 값). 이 Mac에서는 `~/.config/rs-dashboard/stocks.token`. 이 키로는 읽기만 된다.
+- 받은 자료는 다른 탭처럼 사이트 비밀번호로 암호화해 `st/_list.bin`(종목 표·일정)과 `st/<심볼>.bin`(종목 하나)으로 싣는다. 저장소에는 올리지 않는다.
+- 트래커에서 받지 못하면 사이트에 올라가 있던 지난 자료를 그대로 다시 싣는다.
+- 종목 추가, 글 수정, 엑셀 내려받기, 데이터 새로고침은 종목 트래커에서 한다. 트래커 화면 구성이 바뀌면 트래커의 `src/lib/exportView.ts`와 여기 화면을 같이 고친다(형식이 달라지면 `EXPORT_VERSION`과 `stocks.py`의 `VERSION`을 함께 올린다).
+
+```bash
+.venv/bin/python stocks.py check    # 받아 와서 종목 수와 크기만 확인
+```
+
 ## 파일
 
 - `build.py` 데이터 수집·계산, `dashboard.html` 생성

@@ -150,8 +150,9 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .gnav{display:flex;gap:4px;align-items:center;background:var(--navy);border-radius:6px;padding:5px;margin-bottom:18px}
 .gnav button{font:inherit;font-size:14px;font-weight:600;color:#c9d3e3;background:none;border:0;border-radius:4px;padding:8px 18px;cursor:pointer;min-height:38px}
 .gnav button:hover{color:#fff}
+.gnav{overflow-x:auto}.gnav button{white-space:nowrap}@media(max-width:480px){.gnav button{padding:8px 11px;font-size:13.5px}}
 .gnav button[aria-current=page]{background:var(--bg);color:var(--ink)}
-#vRs[hidden],#vInd[hidden],#vTg[hidden]{display:none}
+#vRs[hidden],#vInd[hidden],#vTg[hidden],#vSt[hidden]{display:none}
 /* 업종 분석 */
 .itabs{display:flex;flex-wrap:wrap;gap:0 2px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .itabs button{font:inherit;font-size:14px;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:9px 11px 7px;cursor:pointer;min-height:40px;white-space:nowrap}
@@ -272,11 +273,86 @@ body.co-open{overflow:hidden}
 .tg-s .co-t td:nth-child(2){font-weight:600}.tg-s .co-t td:nth-child(n+3){color:var(--mute)}
 @media(max-width:1000px){.tg-g{grid-template-columns:minmax(0,1fr)}.tg-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;margin-top:20px;border-top:1px solid var(--line);padding-top:20px}}
 @media(max-width:700px){.tg-top{grid-template-columns:minmax(0,1fr)}.tg-cal{max-width:340px}.tg-nav{margin-left:0;flex-basis:100%}}
+/* 종목정리: 종목 트래커 화면을 보기 전용으로 옮긴 것. 상승 빨강, 하락 파랑 */
+#vSt .u{color:var(--kr)}#vSt .d{color:var(--us)}
+#vSt table{min-width:0;border-collapse:collapse}#vSt td{height:auto;text-align:left}
+#vSt .n,#vSt .st-f td+td,#vSt .st-f th+th{text-align:right}#vSt .md-a td{white-space:normal}#vSt .st-nb .md-a th{background:var(--bg)}
+.st-card{border:1px solid var(--line);border-radius:8px;margin-bottom:16px;overflow:hidden}
+.st-card.pad{padding:14px 16px}
+.st-ch{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:12px 16px 8px}
+.st-ch h2,.st-card.pad>h2{font-size:14.5px;font-weight:700;margin:0}.st-ch span,.st-ch small{color:var(--mute);font-size:12px}
+.st-none{color:var(--mute);font-size:13px;margin:0;padding:2px 16px 14px}
+.st-sc{overflow-x:auto;overscroll-behavior-x:contain}
+.st-t,.st-f,.st-e{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+.st-t th,.st-e th{font-size:12px;font-weight:500;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--head)}
+.st-t td,.st-e td{padding:7px 10px;border-bottom:1px solid var(--line)}
+.st-t tr:last-child td,.st-e tr:last-child td,.st-f tr:last-child td{border-bottom:0}
+.st-t .n,.st-e .n,.st-f td+td,.st-f th+th{text-align:right;font-variant-numeric:tabular-nums}
+.st-t th.s{cursor:pointer;user-select:none}.st-t th.s:hover{color:var(--ink)}.st-t th.s[aria-sort]{color:var(--ink);font-weight:700}
+.st-t a,.st-ev a{color:var(--ink);font-weight:600;text-decoration:none}.st-t a:hover,.st-ev a:hover{color:var(--blue)}
+.st-t tbody tr:hover{background:var(--head)}
+.sy{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);margin-left:7px;font-weight:400}
+.st-t .pa{color:var(--mute)}
+.st-ev{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.st-ev li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:4px 0}
+.st-ev .w{width:124px;color:var(--mute);font-variant-numeric:tabular-nums}.st-ev .sy{margin-left:0}
+.st-ev em,.st-call em,.st-f em{font-style:normal;font-size:11px;color:var(--mute);background:var(--head);border-radius:3px;padding:1px 5px}
+.st-f em{background:light-dark(#fdf0d5,#4a3a14);color:var(--amber);margin-left:4px}
+.st-cal h3{font-size:12px;font-weight:500;color:var(--mute);margin:12px 0 0}
+.st-back{display:inline-block;font-size:13px;color:var(--mute);text-decoration:none;margin-bottom:10px}.st-back:hover{color:var(--ink)}
+.st-path{color:var(--mute);font-size:12px;margin:0 0 3px}
+.st-hd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 16px}
+.st-hd h1{font-size:22px}.st-hd h1 .sy{font-size:14px}.st-hd>small{color:var(--mute);font-size:12px}
+.st-px{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:8px 0 0}
+.st-px b{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.st-px span{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.st-px small{color:var(--mute);font-size:12px}
+.st-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 22px;margin:14px 0 16px}
+.st-stats dt{color:var(--mute);font-size:12px}.st-stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.st-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.st-bar p{margin:0 0 0 auto;color:var(--mute);font-size:12px}
+.sg{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:2px;gap:2px}
+.sg button{font:inherit;font-size:13px;padding:4px 11px;border:0;border-radius:3px;background:none;color:var(--mute);cursor:pointer;min-height:28px}
+.sg button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:600}
+.st-src{color:var(--mute);font-size:12px;margin:0 0 10px}
+.st-nt{font-size:12px;line-height:1.6;margin:0 0 10px;padding:8px 11px;border-radius:6px;background:var(--head);color:var(--mute)}
+.st-nt.w{background:light-dark(#fdf6e3,#3a2f14);color:light-dark(#7a4f0a,#e8c47a)}.st-nt a{color:inherit}
+.st-f{table-layout:fixed}.st-f th{font-size:12px;font-weight:500;color:var(--mute);padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.st-f th b{display:block;font-size:13px;color:var(--ink);font-weight:700}
+.st-f td{padding:6px 12px;border-bottom:1px solid var(--line)}
+.st-f th:first-child,.st-f td:first-child{position:sticky;left:0;background:var(--bg);text-align:left;width:220px;padding-left:16px;overflow:hidden;text-overflow:ellipsis}
+.st-f tr.b td{font-weight:700}.st-f tr.sub td{font-size:12px;color:var(--mute)}.st-f tr.sub td:first-child{padding-left:32px}
+.st-f sup,.st-fn sup{color:var(--blue);font-weight:400;margin-left:2px}
+.st-fn{list-style:none;margin:0;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;line-height:1.65;color:var(--mute)}.st-fn b{color:var(--ink);font-weight:600}.st-fn sup{margin:0 4px 0 0}
+.st-next{margin:0;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.st-next b{color:var(--ink)}
+.st-rs{display:inline-block;font-size:12px;font-weight:600;border-radius:3px;padding:1px 7px;background:var(--head);color:var(--ink)}
+.st-rs.u{background:light-dark(#fdecec,#3d1d1d);color:var(--kr)}.st-rs.d{background:light-dark(#e9f0fd,#1b2740);color:var(--us)}
+.st-call{border-top:1px solid var(--line)}
+.st-call summary{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;padding:9px 16px;cursor:pointer;list-style:none;font-size:13px}
+.st-call summary::-webkit-details-marker{display:none}.st-call summary:hover{background:var(--head)}
+.st-call summary::before{content:"▶";font-size:9px;color:var(--mute);transition:transform .15s}.st-call[open] summary::before{transform:rotate(90deg)}
+.st-call summary b{width:88px}.st-call summary span{color:var(--mute);font-variant-numeric:tabular-nums}.st-call summary a{margin-left:auto;color:var(--blue);text-decoration:none}.st-call summary a:hover{text-decoration:underline}
+.st-nb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:4px 16px 0}
+.st-nb>div{border:1px solid var(--line);background:var(--head);border-radius:8px;padding:13px 15px}
+.st-nb h3{font-size:13.5px;margin:0 0 8px}.st-nb .st-none{padding:0}
+.st-call>p{margin:0;padding:10px 16px 14px;color:var(--mute);font-size:12px}
+.st-vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}.st-vg .st-card{margin:0}
+.st-vg dl{margin:8px 0 0}.st-vg dl div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.st-vg dl div:first-child{border-top:0}
+.st-vg dt{color:var(--mute)}.st-vg dt small{font-size:11.5px;margin-left:5px;white-space:nowrap;opacity:.8}.st-vg dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.st-chips button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);padding:4px 12px;cursor:pointer;min-height:30px}
+.st-chips button:hover:not(:disabled){border-color:var(--navy)}.st-chips button:disabled{color:var(--mute);cursor:default}.st-chips small{color:var(--mute);margin-left:3px;font-variant-numeric:tabular-nums}
+.st-fl{list-style:none;margin:0;padding:0 0 6px;font-size:13px}
+.st-fl li{display:grid;grid-template-columns:6rem minmax(0,17rem) minmax(0,1fr);gap:2px 14px;padding:7px 16px;border-top:1px solid var(--line)}.st-fl li:first-child{border-top:0}
+.st-fl time,.st-e time{color:var(--mute);font-variant-numeric:tabular-nums}.st-fl a,.st-e a{color:var(--ink);text-decoration:none}.st-fl a:hover,.st-e a:hover{color:var(--blue);text-decoration:underline}
+.st-fl span{color:var(--mute)}.st-e.wr td{white-space:normal;vertical-align:top}.st-e.wr td.nw{white-space:nowrap}
+.st-more{margin:0;padding:8px 16px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+.st-card h2 small{font-size:13px;font-weight:400;color:var(--mute);margin-left:5px}
+.md-a.st-md{line-height:1.65}.md-a.st-md h4{font-size:13.5px;margin:12px 0 5px}.md-a.st-md hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.md-a.st-md ul ul,.md-a.st-md ol ul,.md-a.st-md ul ol{margin:3px 0 3px}.md-a.st-md blockquote{margin:0 0 10px;padding:2px 12px;border-left:3px solid var(--line);color:var(--mute)}
+.md-a.st-md .flow span{white-space:pre-line;text-align:center;background:var(--bg)}.st-nb .md-a.st-md th{background:var(--bg)}
+@media(max-width:860px){.st-nb,.st-vg{grid-template-columns:minmax(0,1fr)}.st-fl li{grid-template-columns:minmax(0,1fr)}.st-f th:first-child,.st-f td:first-child{width:150px;padding-left:12px}.st-bar p{margin-left:0;flex-basis:100%}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="gnav" id="gnav" aria-label="화면"><button type="button" data-v="rs" aria-current="page">RS 현황</button><button type="button" data-v="ind" aria-current="false">업종 분석</button><button type="button" data-v="tg" aria-current="false">텔레그램</button></nav>
+  <nav class="gnav" id="gnav" aria-label="화면"><button type="button" data-v="rs" aria-current="page">RS 현황</button><button type="button" data-v="ind" aria-current="false">업종 분석</button><button type="button" data-v="tg" aria-current="false">텔레그램</button><button type="button" data-v="st" aria-current="false">종목정리</button></nav>
   <div id="vRs">
   <div class="top"><h1>RS 현황</h1><span class="asof" id="asof"></span></div>
   <div class="bar">
@@ -316,6 +392,16 @@ body.co-open{overflow:hidden}
     <p class="note">국내 증권사 공식 채널과 증권사 소속 애널리스트(개인·팀) 텔레그램 채널에 올라온 게시물을 매 영업일 오전 7시 30분에 Claude가 읽고 매크로 → 산업 → 종목 차례로 정리한 글입니다. 휴장일에는 정리하지 않고 다음 영업일에 그 사이 게시물까지 한꺼번에 다룹니다. 읽는 채널 목록은 매주 새로 생기거나 없어진 채널을 반영해 고칩니다. 괄호 안 출처를 누르면 원래 게시물이 새 탭으로 열립니다.<br>
     산업과 종목은 언급된 것을 다 싣지 않고 꼬리표가 붙는 것만 싣습니다. 이벤트: 그 구간에 실적 발표, 목표주가·투자의견 변경, 수주, 증자 같은 일이 실제로 있었던 것. 공통: 서로 다른 증권사 채널 3곳 이상이 같은 논점을 다룬 것. 급증: 언급한 채널 수가 직전 구간(전 영업일)과 평소 양쪽보다 1.5배 이상이면서 2곳 넘게 늘어난 것.<br>
     집계표의 채널은 그 이름·낱말을 언급한 채널 수, 직전은 바로 앞 구간에서 언급한 채널 수, 평소는 직전 구간들에서 차지하던 언급 비중대로라면 이번 구간에 언급했을 채널 수입니다. 2026년 12월 11일까지의 글은 예전 구성(핵심 요약·섹터별·기업별)입니다. 애널리스트의 의견을 옮긴 것이며 투자 권유가 아닙니다.</p>
+  </div>
+  <div id="vSt" hidden>
+    <div id="stList">
+      <div class="top"><h1>종목정리</h1><span class="asof" id="stSub"></span></div>
+      <div id="stCal"></div>
+      <div id="stTable"></div>
+      <p class="note" id="stNote" hidden>종목 트래커의 종목정리 화면을 보기 전용으로 옮긴 것입니다. 종목 이름을 누르면 실적·종목 분석·실적발표·밸류에이션·공시가 나옵니다. 자료는 RS 현황을 갱신할 때(영업일 아침 텔레그램 정리 직후와 오후 4시 5분쯤, 토요일 오전) 종목 트래커에서 받아 오며, 현재가·등락률·시가총액은 그때 시세입니다. 종목 추가와 글 수정은 종목 트래커에서 합니다.<br>
+      PER은 최근 12개월 EPS에서 일회성 손익(투자자산 평가·처분손익, 사업 매각익, 구조조정·손상 비용, 세금 환입 등)을 뺀 값으로 계산합니다. 미국은 SEC, 한국은 DART 공시 EPS가 기준이고(한국은 자사주를 뺀 주식 수 기준이라 네이버 PER과 다를 수 있습니다), 분기 자료가 부족한 종목(TSMC·키오시아)은 Yahoo 값 그대로입니다. 공시 EPS 기준 PER은 마우스를 올리면 보이고, 뺀 항목은 종목의 밸류에이션 탭에 있습니다. Fwd PER은 미국 종목은 Yahoo, 한국 종목은 네이버 증권 컨센서스이고, 한국 종목의 PEG는 네이버 PER ÷ 올해 추정 EPS 증가율(%)로 계산합니다. 그 밖의 해외 종목은 Yahoo에 없는 값만 네이버 증권으로 채웁니다.</p>
+    </div>
+    <div id="stOne" hidden></div>
   </div>
 </div>
 <div id="pop" hidden></div>
@@ -601,17 +687,18 @@ function drawSel(i0,i1){
   g.innerHTML=h}
 
 /* ---------- 업종 분석 탭 ---------- */
-let view='rs',indSel=null,indMap=null,anaP=null,coCur=null,tgSel=null;const indCache=new Map(),tgCache=new Map();
-const vRs=document.getElementById('vRs'),vInd=document.getElementById('vInd'),vTg=document.getElementById('vTg'),co=document.getElementById('co'),coP=document.getElementById('coP');
+let view='rs',indSel=null,indMap=null,anaP=null,coCur=null,tgSel=null,stSel=null;const indCache=new Map(),tgCache=new Map();
+const vRs=document.getElementById('vRs'),vInd=document.getElementById('vInd'),vTg=document.getElementById('vTg'),vSt=document.getElementById('vSt'),co=document.getElementById('co'),coP=document.getElementById('coP');
 function loadBin(path){return fetch(path+(ENC?'.bin':'.json')).then(r=>{if(!r.ok)throw new Error(r.status);return ENC?r.arrayBuffer().then(b=>unseal(KEY,b)).then(JSON.parse):r.json()})}
 function loadInd(slug){if(!indCache.has(slug))indCache.set(slug,loadBin('ind/'+slug).catch(e=>{indCache.delete(slug);throw e}));return indCache.get(slug)}
 const loadAna=()=>anaP||(anaP=loadBin('ind/ana').catch(()=>{anaP=null;return {}}));
 function setHash(h){try{history.replaceState(null,'','#'+h)}catch(_){location.hash=h}}
 function setView(v,slug){
-  view=v;vRs.hidden=v!=='rs';vInd.hidden=v!=='ind';vTg.hidden=v!=='tg';hidePop();
+  view=v;vRs.hidden=v!=='rs';vInd.hidden=v!=='ind';vTg.hidden=v!=='tg';vSt.hidden=v!=='st';hidePop();
   document.querySelectorAll('#gnav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   if(v==='ind'){if(slug!==undefined||!indSel)openInd(slug===undefined?indSel:slug);else{drawItabs();setHash('ind/'+indSel)}}
   else if(v==='tg')openTg(slug===undefined?tgSel:slug);
+  else if(v==='st'){const [s,t]=String(slug===undefined?stSel||'':slug||'').split('/');openSt(s||null,t)}
   else{setHash(tab);drawMap();setHH()}
 }
 function drawItabs(){
@@ -692,6 +779,134 @@ async function openTg(slug){
     art.querySelectorAll('code').forEach(c=>{const t=c.textContent.trim();if(t==='이벤트')c.className='ev';else if(t==='급증')c.className='up'});
     drawDay(d,heads.map(h=>h.textContent));
   }catch(_){if(tgSel===slug)body.innerHTML='<div class="msg">정리를 불러오지 못했습니다.</div>'}
+}
+
+/* 종목정리: 종목 트래커가 화면 값(글자)을 만들어 주고 여기서는 그리기만 한다. st/_list = 종목 표·실적 일정, st/<심볼> = 종목 하나 */
+const ST_TABS=[['financials','실적'],['analysis','종목 분석'],['earnings','실적발표'],['valuation','밸류에이션'],['filings','공시']];
+const ST_COLS=[['종목'],['분류'],['현재가',1],['등락률',1,0],['시가총액',1,1],['PER',1,2],['Fwd PER',1,3],['PEG',1,4],['ROE',1,5]];
+let stLP=null,stCur=null,stTab='financials',stPer='quarterly',stVw='abs',stSort=null,stDir=-1;const stCache=new Map();
+const loadStL=()=>stLP||(stLP=loadBin('st/_list').catch(e=>{stLP=null;throw e}));
+function loadSt(s){if(!stCache.has(s))stCache.set(s,loadBin('st/'+s).catch(e=>{stCache.delete(s);throw e}));return stCache.get(s)}
+const dirC=d=>d>0?'u':d<0?'d':'';
+const safeUrl=u=>/^https?:\/\//.test(u||'')?esc(u):'#';
+const ext=(u,t)=>`<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+const stHref=(s,t)=>'#st/'+encodeURIComponent(s)+(t?'/'+t:'');
+function mdI(t){return esc(t).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/~~(.+?)~~/g,'<s>$1</s>').replace(/`([^`]+)`/g,'<code>$1</code>')}
+// 종목 분석·콜 정리 글: 제목, 굵게, 겹친 목록, 표, 구분선, ```flow 도식
+function mdx(src){
+  const L=String(src||'').replace(/\r/g,'').split('\n'),LI=/^(\s*)([-*+]|\d+[.)])\s+(.*)$/;let h='',i=0;
+  const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+  while(i<L.length){const l=L[i];
+    if(/^\s*```/.test(l)){const lang=l.trim().slice(3).trim(),b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;
+      if(lang==='flow')h+=b.filter(x=>x.trim()).map(x=>{const m=x.trim().match(/^([^:>-]{1,30}):\s+(.*->.*)$/);
+        return `<div class="flow">${m?`<b>${mdI(m[1])}</b>`:''}${(m?m[2]:x).split('->').map(n=>`<span>${mdI(n.trim().replace(/\s*\(([^)]*)\)$/,'\n($1)'))}</span>`).join('<i>→</i>')}</div>`}).join('');
+      else h+=`<pre>${esc(b.join('\n'))}</pre>`;continue}
+    if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+      const body=rows.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r));
+      h+='<div class="co-sc"><table>'+body.map((r,k)=>'<tr>'+cells(r).map(c=>k?`<td>${mdI(c)}</td>`:`<th>${mdI(c)}</th>`).join('')+'</tr>').join('')+'</table></div>';continue}
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)){h+='<hr>';i++;continue}
+    let m=l.match(/^(#{1,6})\s+(.*)/);if(m){const t=m[1].length<=2?'h2':m[1].length===3?'h3':'h4';h+=`<${t}>${mdI(m[2])}</${t}>`;i++;continue}
+    if(/^>/.test(l)){const b=[];while(i<L.length&&/^>/.test(L[i]))b.push(L[i++].replace(/^>\s?/,''));h+=`<blockquote>${mdI(b.join(' '))}</blockquote>`;continue}
+    if(LI.test(l)){const it=[];
+      while(i<L.length){const x=L[i].match(LI);
+        if(x)it.push({ind:x[1].replace(/\t/g,'  ').length,ol:/\d/.test(x[2]),t:x[3]});
+        else if(L[i].trim()&&/^\s{2,}/.test(L[i]))it[it.length-1].t+=' '+L[i].trim();
+        else if(!L[i].trim()&&i+1<L.length&&LI.test(L[i+1])){i++;continue}
+        else break;
+        i++}
+      const st=[];
+      for(const x of it){
+        while(st.length>1&&x.ind<st[st.length-1].ind)h+=`</li></${st.pop().tag}>`;
+        if(!st.length||x.ind>st[st.length-1].ind){const tag=x.ol?'ol':'ul';st.push({ind:x.ind,tag});h+=`<${tag}><li>`}else h+='</li><li>';
+        h+=mdI(x.t)}
+      while(st.length)h+=`</li></${st.pop().tag}>`;continue}
+    if(!l.trim()){i++;continue}
+    const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*```|\s*\||>|\s*([-*+]|\d+[.)])\s|\s*(-{3,}|\*{3,}|_{3,})\s*$)/.test(L[i]))p.push(L[i++].trim());
+    if(p.length)h+=`<p>${mdI(p.join(' '))}</p>`;else{h+=`<p>${mdI(L[i].trim())}</p>`;i++}}
+  return h}
+async function openSt(sym,t){
+  const list=document.getElementById('stList'),one=document.getElementById('stOne'),tbl=document.getElementById('stTable');
+  const showList=()=>{one.hidden=true;list.hidden=false};
+  if(!DATA.st){stSel=null;showList();setHash('st');tbl.innerHTML='<p class="ind-hint">종목정리 자료가 아직 없습니다.</p>';return}
+  let L;try{L=await loadStL()}catch(_){if(view==='st'){showList();tbl.innerHTML='<div class="msg">종목 목록을 불러오지 못했습니다.</div>'}return}
+  if(view!=='st')return;
+  if(sym&&!L.stocks.some(s=>s.symbol===sym&&s.hasData))sym=null;
+  stSel=sym;
+  if(!sym){showList();setHash('st');drawStList(L);return}
+  if(ST_TABS.some(x=>x[0]===t))stTab=t;else if(!stCur||stCur.symbol!==sym)stTab='financials';
+  list.hidden=true;one.hidden=false;setHash('st/'+sym+(stTab==='financials'?'':'/'+stTab));
+  if(stCur&&stCur.symbol===sym){drawSt(stCur);return}
+  one.innerHTML='<a class="st-back" href="#st">← 전체 종목</a><div class="msg">종목 자료 불러오는 중…</div>';scrollTo(0,0);
+  try{const d=await loadSt(sym);if(stSel!==sym||view!=='st')return;stCur=d;drawSt(d)}
+  catch(_){if(stSel===sym)one.innerHTML='<a class="st-back" href="#st">← 전체 종목</a><div class="msg">종목 자료를 불러오지 못했습니다.</div>'}
+}
+function drawStList(L){
+  document.getElementById('stSub').textContent=`${L.stocks.length}종목 · ${L.exportedAtText} 받음`;
+  document.getElementById('stNote').hidden=false;
+  const c=L.calendar,ev=e=>`<li><span class="w">${esc(e.when)}</span><a href="${stHref(e.symbol,'earnings')}">${esc(e.name)}</a><span class="sy">${esc(e.symbol)}</span>${e.estimate?'<em>예상일</em>':''}</li>`;
+  document.getElementById('stCal').innerHTML=!c?'':`<section class="st-card pad st-cal"><div class="st-ch" style="padding:0"><h2>이번 주 실적발표 일정 <small>${esc(c.from)} ~ ${esc(c.to)}</small></h2><span>한국 시간 · 매주 일요일 업데이트 · 최근 ${esc(c.updatedAt)}</span></div>`+
+    (c.thisWeek.length?`<ul class="st-ev">${c.thisWeek.map(ev).join('')}</ul>`:'<p class="st-none" style="padding:10px 0 0">이번 주에 실적발표가 예정된 종목이 없습니다.</p>')+
+    (c.later.length?`<h3>이후 예정</h3><ul class="st-ev" style="margin-top:2px">${c.later.map(ev).join('')}</ul>`:'')+'</section>';
+  let rows=L.stocks;
+  if(stSort!=null)rows=[...rows].sort((a,b)=>{const x=a.sort[stSort],y=b.sort[stSort];return x==null?(y==null?0:1):y==null?-1:(x-y)*stDir});
+  document.getElementById('stTable').innerHTML=`<div class="st-card"><div class="st-sc"><table class="st-t"><thead><tr>${ST_COLS.map(([l,r,k])=>
+    `<th class="${r?'n':''}${k!=null?' s':''}"${k!=null?` data-k="${k}" tabindex="0" role="columnheader"${stSort===k?` aria-sort="${stDir<0?'descending':'ascending'}"`:''}`:''}>${l}${k!=null?(stSort===k?(stDir<0?' ▼':' ▲'):' ↕'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(s=>
+    `<tr><td>${s.hasData?`<a href="${stHref(s.symbol)}">${esc(s.name)}</a>`:`<b>${esc(s.name)}</b>`}<span class="sy">${esc(s.symbol)}</span></td><td class="pa">${esc(s.path.join(' › ')||'미분류')}</td><td class="n">${esc(s.price)}</td><td class="n ${dirC(s.changeDir)}">${esc(s.change)}</td><td class="n">${esc(s.marketCap)}</td><td class="n" title="공시 EPS 기준 PER ${esc(s.reportedPer)}">${esc(s.per)}</td><td class="n">${esc(s.fwdPer)}</td><td class="n">${esc(s.peg)}</td><td class="n">${esc(s.roe)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function drawSt(d){
+  const h=d.header;
+  document.getElementById('stOne').innerHTML=`<a class="st-back" href="#st">← 전체 종목</a><p class="st-path">${esc(d.path.join(' › ')||'미분류')}</p>`+
+    `<div class="st-hd"><div><h1>${esc(d.name)}<span class="sy">${esc(d.symbol)}</span></h1><p class="st-px"><b>${esc(h.price)}</b><span class="${dirC(h.changeDir)}">${esc(h.change)}</span><small>${esc(h.asOf)}</small></p></div><small>${esc(h.fetchedAt)}</small></div>`+
+    `<dl class="st-stats">${h.stats.map(s=>`<div><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`).join('')}</dl>`+
+    `<div class="itabs" id="stTabs" role="tablist" aria-label="종목 자료">${ST_TABS.map(([id,l])=>`<button type="button" role="tab" data-t="${id}" aria-selected="${id===stTab}">${l}</button>`).join('')}</div><div id="stBody"></div>`;
+  drawStBody();
+}
+function drawStBody(){
+  const d=stCur,b=document.getElementById('stBody');if(!d||!b)return;
+  document.querySelectorAll('#stTabs button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t===stTab)));
+  b.innerHTML=({financials:stFin,analysis:stAna,earnings:stEarn,valuation:stVal,filings:stFil})[stTab](d);
+}
+function stFin(d){
+  const f=d.financials,v=f.periods[stPer][stVw],sg=(a,cur,opts)=>`<div class="sg" role="group">${opts.map(([id,l])=>`<button type="button" data-${a}="${id}" aria-pressed="${id===cur}">${l}</button>`).join('')}</div>`;
+  const th=v.months.map(m=>`<th>${m.fiscal?`<b>${esc(m.fiscal)}</b>`:''}${esc(m.label)}${m.provisional?'<em>잠정</em>':''}</th>`).join('');
+  return `<div class="st-bar">${sg('p',stPer,[['quarterly','분기'],['annual','연간']])}${sg('w',stVw,[['abs','절댓값'],['ratio','매출 대비 비중'],['yoy','YoY 성장률']])}<p>회계연도 기준 분기 · 아래는 결산월 · 최신이 왼쪽</p></div>`+
+    `<p class="st-src">${esc(f.source)}</p>`+f.notices.map(n=>`<p class="st-nt${n.warn?' w':''}">${esc(n.text)}${n.link?ext(n.link.url,esc(n.link.label)):''}${esc(n.after||'')}</p>`).join('')+
+    v.tables.map(t=>`<section class="st-card"><div class="st-ch"><h2>${esc(t.title)}</h2><span>${esc(t.unit)}</span></div>`+
+      (t.rows.length?`<div class="st-sc"><table class="st-f" style="min-width:${220+v.months.length*104}px"><thead><tr><th>항목</th>${th}</tr></thead><tbody>${t.rows.map(r=>
+        `<tr class="${r.strong?'b':''}${r.sub?' sub':''}"><td title="${esc(r.label)}">${esc(r.label)}</td>${r.cells.map((c,i)=>`<td${r.dirs&&r.dirs[i]?` class="${dirC(r.dirs[i])}"`:''}>${esc(c)}${r.marked&&v.marks[i]!=null&&r.has[i]?`<sup>${v.marks[i]}</sup>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="st-none">제공되는 데이터가 없습니다.</p>')+
+      (t.footnotes.length?`<ol class="st-fn">${t.footnotes.map(n=>`<li><sup>${n.number}</sup><b>${esc(n.month)}</b> ${n.manual?esc(n.manual)+' ':''}${n.auto.length?esc(n.auto.join(' '))+' (수치 기반 자동 감지)':''}</li>`).join('')}</ol>`:'')+'</section>').join('');
+}
+function stAna(d){const a=d.analysis;
+  return `<section class="st-card pad"><h2>종목 분석</h2>${a?`<p class="st-src" style="margin-top:2px">${esc(a.updatedAt)}</p><article class="md-a st-md">${mdx(a.markdown)}</article>`:'<p class="st-none" style="padding:10px 0 0">아직 작성한 분석이 없습니다.</p>'}</section>`}
+function stEarn(d){const e=d.earnings,R={beat:['상회','u'],inline:['부합',''],miss:['하회','d']};
+  return `<section class="st-card"><div class="st-ch"><h2>컨센서스 대비 EPS</h2><span>자동 수집 · 최근 4개 분기</span></div>`+
+    (e.epsHistory.length?`<div class="st-sc"><table class="st-e"><thead><tr><th>분기 (결산월)</th><th class="n">EPS 실제</th><th class="n">EPS 예상</th><th class="n">서프라이즈</th><th class="n">결과</th></tr></thead><tbody>${e.epsHistory.map(x=>
+      `<tr><td>${esc(x.quarter)}</td><td class="n">${esc(x.actual)}</td><td class="n">${esc(x.estimate)}</td><td class="n">${esc(x.surprise)}</td><td class="n">${x.result?`<span class="st-rs ${R[x.result][1]}">${R[x.result][0]}</span>`:'–'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="st-none">제공되는 데이터가 없습니다.</p>')+
+    (e.next?`<p class="st-next">다음 실적발표 <b>${esc(e.next.date)}</b>${e.next.estimate?' · '+esc(e.next.estimate):''}</p>`:'')+'</section>'+
+    `<section class="st-card"><div class="st-ch"><h2>컨퍼런스콜</h2><span>원문 출처: ${esc(e.callSources)} · 분기를 누르면 정리 내용이 펼쳐집니다</span></div>`+
+    (e.calls.length?e.calls.map((c,i)=>`<details class="st-call" data-i="${i}"><summary><b>${esc(c.quarter)}</b><span>${esc(c.date)}</span>${c.note?'':'<em>정리 전</em>'}${ext(c.url,'원문 보기 ↗')}</summary><div class="st-nb"></div>${c.note?`<p>${esc(c.note.footer)}</p>`:'<p></p>'}</details>`).join('')
+      :`<p class="st-none">Yahoo Finance에 등록된 컨퍼런스콜이 없습니다. ${ext(e.yahooCallsUrl,'Yahoo Finance에서 확인')}</p>`)+'</section>';
+}
+// 콜 정리는 길어서 펼칠 때 그린다
+function stCallOpen(el){const box=el.querySelector('.st-nb');if(!el.open||box.dataset.ok||!stCur)return;box.dataset.ok=1;
+  const n=stCur.earnings.calls[+el.dataset.i]?.note,one=(t,b)=>`<div><h3>${t}</h3>${b?`<div class="md-a st-md">${mdx(b)}</div>`:'<p class="st-none">아직 정리된 내용이 없습니다.</p>'}</div>`;
+  box.innerHTML=one('경영진 코멘트',n&&n.management)+one('애널리스트 Q&amp;A',n&&n.qa)}
+function stVal(d){const v=d.valuation;
+  return (v.sources?`<p class="st-nt">${esc(v.sources)}</p>`:'')+`<p class="st-nt${v.hasOneOffs?' w':''}">${esc(v.note)}</p>`+
+    `<div class="st-vg">${v.groups.map(g=>`<section class="st-card pad"><h2>${esc(g.title)}</h2><dl>${g.rows.map(r=>`<div><dt>${esc(r.label)}${r.caption?`<small>${esc(r.caption)}</small>`:''}</dt><dd>${esc(r.value)}</dd></div>`).join('')}</dl></section>`).join('')}</div>`+
+    `<section class="st-card"><div class="st-ch"><h2>컨센서스 추정치</h2><span>Fwd PER의 근거가 되는 애널리스트 평균 전망</span></div>`+
+    (v.hasOneOffs?'<p class="st-nt w" style="margin:0 16px 8px">EPS 성장률의 비교 대상(작년 같은 분기·연도의 실제 EPS)과 이번 회계연도 예상 EPS(이미 발표된 분기는 실제 EPS)에 위의 일회성 손익이 섞여 있어, 성장률이 실제 이익 흐름과 다르게 보일 수 있습니다.</p>':'')+
+    (v.estimates.length?`<div class="st-sc"><table class="st-e"><thead><tr><th>기간</th><th class="n">예상 EPS</th><th class="n">EPS 성장률</th><th class="n">예상 매출</th><th class="n">매출 성장률</th></tr></thead><tbody>${v.estimates.map(x=>
+      `<tr><td>${esc(x.period)}${x.end?` <time>${esc(x.end)}</time>`:''}</td><td class="n">${esc(x.eps)}</td><td class="n">${esc(x.epsGrowth)}</td><td class="n">${esc(x.revenue)}</td><td class="n">${esc(x.revenueGrowth)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="st-none">제공되는 데이터가 없습니다.</p>')+'</section>';
+}
+function stFil(d){const f=d.filings;
+  return `<div class="st-chips">${f.groups.map(g=>`<button type="button" data-j="${g.id}"${g.count?'':' disabled'}>${esc(g.label)}<small>${g.count}</small></button>`).join('')}</div><p class="st-src">${esc(f.info)}</p>`+
+    (f.total?'':'<p class="st-card pad" style="color:var(--mute)">가져올 수 있는 공시가 없습니다. DART(한국 상장)와 SEC(미국 상장) 공시만 지원합니다.</p>')+
+    f.groups.filter(g=>g.count).map(g=>`<section class="st-card" id="stF-${g.id}"><div class="st-ch"><h2>${esc(g.label)}<small>${g.count}건</small></h2></div>`+
+      (g.orderTable?`<div class="st-sc"><table class="st-e wr"><thead><tr><th>공시일</th><th>계약명</th><th>매출처</th><th class="n">계약금액</th><th class="n">매출 대비</th><th>계약기간</th></tr></thead><tbody>${g.items.map(x=>
+        `<tr><td class="nw"><time>${esc(x.date)}</time></td><td>${ext(x.url,esc(x.title)+(x.amended?' <small>(정정)</small>':'')+' ↗')}</td><td>${esc(x.counterparty)}</td><td class="n nw">${esc(x.amount)}</td><td class="n nw">${esc(x.revenueShare)}</td><td class="nw"><time>${esc(x.term)}</time></td></tr>`).join('')}</tbody></table></div>`
+      :`<ul class="st-fl">${g.items.map(x=>`<li><time>${esc(x.date)}</time>${ext(x.url,esc(x.title)+' ↗')}<span>${esc(x.summary)}</span></li>`).join('')}</ul>`)+
+      (g.count>g.items.length?`<p class="st-more">최근 ${g.items.length}건만 표시 (외 ${g.count-g.items.length}건)</p>`:'')+'</section>').join('');
 }
 
 /* 업종 분석: 기업 찾기 (모든 업종 지도의 기업 이름·종목코드·해외 티커) */
@@ -861,14 +1076,22 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('cap').addEventListener('change',e=>{capMin=+e.target.value;body()});
   document.getElementById('sec').addEventListener('change',e=>{secSel=e.target.value;body()});
   document.getElementById('maOnly').addEventListener('change',e=>{maOnly=e.target.checked;save();body()});
-  window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h)){const sl=h.slice(4)||null;if(view!=='ind'||sl!==indSel)setView('ind',sl)}else if(/^tg(\/|$)/.test(h)){const sl=h.slice(3)||null;if(view!=='tg'||sl!==tgSel)setView('tg',sl)}else if(TABS.some(t=>t.id===h)){tab=h;if(view!=='rs')setView('rs');render()}});
+  window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h)){const sl=h.slice(4)||null;if(view!=='ind'||sl!==indSel)setView('ind',sl)}else if(/^tg(\/|$)/.test(h)){const sl=h.slice(3)||null;if(view!=='tg'||sl!==tgSel)setView('tg',sl)}else if(/^st(\/|$)/.test(h)){setView('st',h.slice(3))}else if(TABS.some(t=>t.id===h)){tab=h;if(view!=='rs')setView('rs');render()}});
   document.getElementById('gnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b&&b.dataset.v!==view)setView(b.dataset.v)});
   document.getElementById('itabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openInd(b.dataset.s===indSel?null:b.dataset.s)});
   document.getElementById('indBody').addEventListener('click',e=>{if(e.target.id==='indClose')openInd(null)});
   document.getElementById('tgCal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)tgShift(+b.dataset.m);else if(b.dataset.s&&b.dataset.s!==tgSel)openTg(b.dataset.s)});
   document.getElementById('tgDay').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.s)openTg(b.dataset.s);else if(b.dataset.j){const h=document.querySelectorAll('#tgBody article h2')[+b.dataset.j];if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}});
-  {const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h))setView('ind',h.slice(4)||null);else if(/^tg(\/|$)/.test(h))setView('tg',h.slice(3)||null)}
+  vSt.addEventListener('click',e=>{
+    const th=e.target.closest('th.s');if(th){const k=+th.dataset.k;if(stSort===k)stDir=-stDir;else{stSort=k;stDir=-1}loadStL().then(drawStList);return}
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.t){stTab=b.dataset.t;setHash('st/'+stSel+(stTab==='financials'?'':'/'+stTab));drawStBody()}
+    else if(b.dataset.p){stPer=b.dataset.p;drawStBody()}else if(b.dataset.w){stVw=b.dataset.w;drawStBody()}
+    else if(b.dataset.j){const s=document.getElementById('stF-'+b.dataset.j);if(s)s.scrollIntoView({behavior:'smooth',block:'start'})}});
+  vSt.addEventListener('keydown',e=>{const th=e.target.closest('th.s');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();th.click()}});
+  vSt.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('st-call'))stCallOpen(e.target)},true);
+  {const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h))setView('ind',h.slice(4)||null);else if(/^tg(\/|$)/.test(h))setView('tg',h.slice(3)||null);else if(/^st(\/|$)/.test(h))setView('st',h.slice(3))}
   const tb=document.getElementById('tb');
   // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
   const HOVER='td.spark,td.c-name';
