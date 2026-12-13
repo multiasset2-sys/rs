@@ -109,20 +109,26 @@ tail -50 logs/build.log
 
 ## 텔레그램 탭
 
-증권사·애널리스트 텔레그램 채널 정리 글을 날짜별로 보여준다. 왼쪽은 정리 글(출처를 누르면 원래 게시물), 오른쪽은 언급 집계표 세 개
-(언급이 늘어난 항목, 많이 언급된 기업, 많이 언급된 주제). 최근 10건은 날짜 탭으로, 그보다 오래된 것은 "이전 정리" 칸에서 고른다.
+국내 증권사 공식 채널과 증권사 소속 애널리스트(개인·팀) 텔레그램 채널에 올라온 게시물을 매 영업일 오전 9시에 Claude가 읽고
+**매크로(금리·통화정책 / 환율·원자재 / 지수·수급) → 산업 → 종목** 차례로 정리한 글을 보여준다. 위쪽 달력에서 날짜를 누르면 그날 정리로 간다.
 
-- 글을 여기서 새로 쓰지 않는다. 매일 9시 예약 작업(종목 트래커: 텔레그램 정리)이 이 Mac의
-  `~/Desktop/클로드/stock-tracker/.telegram-digest/<id>/`에 남기는 정리 글(`digest.md`)과 집계(`raw.json`)를 그대로 가져온다.
-  게시물 수집을 여기서 다시 부르면 그 작업의 정리 구간이 어긋나므로 부르지 않는다.
-- 저장소가 공개라 콘텐츠 키로 암호화한 `telegram/pack.enc`만 올린다. 빌드할 때 풀어 사이트 비밀번호로 다시 암호화해 `tg/`에 쓴다.
-- 종목 트래커 폴더는 14일 지난 정리를 지우지만 묶음은 이미 담은 것을 계속 갖고 있고, 최근 60건만 남긴다.
-- `telegram/pack.enc`가 GitHub에 올라오면 워크플로가 바로 돌아 사이트를 다시 만든다(주가는 한국만 다시 계산, 약 3분).
+- 산업과 종목은 언급된 것을 다 싣지 않는다. `이벤트`(실적·목표주가 변경·수주·증자 같은 일이 실제로 있었던 것), `공통`(증권사 채널 3곳 이상이 같은 논점),
+  `급증`(언급한 채널 수가 직전 구간과 평소 양쪽보다 1.5배 이상, 2곳 넘게 늘어난 것) 가운데 하나에 해당하는 것만 싣고 꼬리표로 밝힌다. 기준은 `telegram/GUIDE.md`.
+- 글은 Mac이 아니라 **클라우드 예약 작업**(claude.ai/code/routines)이 쓴다. Mac이 꺼져 있어도 돈다.
+  - 매일 요약(월~금 09:00): `tg_daily.py prepare`가 t.me 공개 미리보기에서 게시물을 받아 언급을 세고, Claude가 지침대로 글을 쓴 뒤 `tg_daily.py finish`가 올린다.
+    월요일 글은 주말 게시물까지, 휴장일 다음 날 글은 휴장일 게시물까지 다룬다.
+  - 주간 채널 점검(토요일): `tg_channels.py scan`이 등록 채널을 모두 다시 확인해 없어지거나 90일 넘게 조용한 채널을 읽기 목록에서 빼고,
+    읽는 채널들이 전달·인용한 채널에서 새 후보를 찾는다. Claude가 증권사·애널리스트 채널이 맞는 것만 넣는다. 바뀐 내용은 `telegram/CHANNELS_LOG.md`.
+- 저장소가 공개라 글을 평문으로 올리지 않는다. 예약 작업은 공개 키(`telegram/pub.pem`)로 암호화한 `telegram/inbox/<id>.enc`를 `claude/telegram-…` 가지로 올리고,
+  "텔레그램 정리 반영" 워크플로가 개인 키(Secret `RS_TG_PRIVATE_KEY`)로 풀어 `telegram/pack.enc`(콘텐츠 키로 암호화)에 합친 뒤 사이트를 다시 만든다(약 5분).
+  예약 작업은 공개 키만 갖고 있어 지난 글이나 묶음을 읽지 못한다. 묶음은 최근 400건을 남긴다.
+- 2026-12-11까지의 정리 10건은 예전 방식(종목 트래커의 9시 정리 글을 가져온 것)이라 구성이 다르다(핵심 요약·섹터별·기업별).
 
 ```bash
-.venv/bin/python telegram.py pack      # 새 정리를 telegram/pack.enc 에 더하기
-.venv/bin/python telegram.py publish   # pack 후 바뀌었으면 그 파일만 커밋하고 올리기 → 사이트 갱신
-.venv/bin/python telegram.py check     # 묶음에 든 정리 목록
+.venv/bin/python telegram.py check                  # 묶음에 든 정리 목록
+.venv/bin/python telegram.py ingest                 # telegram/inbox 의 새 정리를 묶음에 합치기(보통 워크플로가 한다)
+.venv/bin/python tg_daily.py prepare --force --out ~/tmp/tg   # 수집·집계만 시험(저장소 밖 폴더에 재료를 만든다)
+.venv/bin/python tg_channels.py scan --out ~/tmp/tg/candidates.json   # 채널 목록 다시 확인 + 새 후보 찾기
 ```
 
 ## 파일
@@ -131,8 +137,12 @@ tail -50 logs/build.log
 - `template.html` 대시보드 화면 (데이터 자리만 비어 있음)
 - `industry.py` 업종 분석 탭 자료 (지도 가져오기·암호화 묶음·빌드용 추출)
 - `industry/pack.enc` 업종 지도와 서술형 분석의 암호화 묶음
-- `telegram.py` 텔레그램 탭 자료 (9시 예약 작업의 정리 글 가져오기·암호화 묶음)
-- `telegram/pack.enc` 텔레그램 정리 글과 언급 집계의 암호화 묶음
+- `telegram.py` 텔레그램 탭 자료 (새 정리 합치기·암호화 묶음·빌드용 추출)
+- `tg_daily.py` 매일 요약: 게시물 수집, 언급 집계, 글 점검, 암호화해 올리기 (클라우드 예약 작업이 돌린다)
+- `tg_channels.py` 주간 채널 점검: 등록 채널 재확인, 새 채널 후보 찾기
+- `telegram/GUIDE.md` 정리 글 작성 지침 / `telegram/channels.json` 읽을 채널 목록 / `telegram/terms.json`·`names.json` 언급을 셀 낱말과 종목 이름
+- `telegram/pack.enc` 텔레그램 정리 글과 언급 집계의 암호화 묶음 / `telegram/history/` 평소와 견줄 지난 구간의 언급 횟수(글 내용 없음)
+- `.github/workflows/telegram-ingest.yml` 예약 작업이 올린 정리를 묶음에 합치고 사이트를 다시 만든다
 - `run.sh` launchd가 부르는 실행 스크립트
 - `com.jastock.rs-dashboard.plist` 예약 설정 원본 (`~/Library/LaunchAgents/`에 복사해 사용)
 - `data/rs_data.json` 마지막 계산 결과

@@ -219,22 +219,58 @@ body.co-open{overflow:hidden}
 .md-a .flow i{font-style:normal;color:var(--mute)}
 .md-a pre{background:var(--head);padding:10px;border-radius:6px;overflow:auto;font-size:12.5px}
 @media(max-width:760px){.co-g{grid-template-columns:minmax(0,1fr)}.co-p{padding:16px 14px 20px}.co-h{top:-16px}}
-/* 텔레그램: 왼쪽 정리 글, 오른쪽 언급 집계표 */
+/* 텔레그램: 위에 달력과 그날 요약, 아래 왼쪽 정리 글·오른쪽 언급 집계표 */
+.tg-top{display:grid;grid-template-columns:292px minmax(0,1fr);gap:16px 32px;align-items:start;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.tg-cal{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px}
+.tg-ch{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.tg-ch b{font-size:14.5px;flex:1;text-align:center;font-variant-numeric:tabular-nums}
+.tg-ch button{font:inherit;font-size:16px;line-height:1;color:var(--ink);background:none;border:1px solid transparent;border-radius:4px;width:32px;height:32px;cursor:pointer}
+.tg-ch button:hover:not(:disabled){border-color:var(--line);background:var(--head)}
+.tg-ch button:disabled{color:var(--line);cursor:default}
+.tg-cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-variant-numeric:tabular-nums}
+.tg-cg i{font-style:normal;font-size:11.5px;color:var(--mute);padding:4px 0}
+.tg-cg span,.tg-cg button{font:inherit;font-size:13px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid transparent;background:none}
+.tg-cg span{color:var(--mute);opacity:.55}
+.tg-cg button{color:var(--ink);font-weight:600;background:var(--chip);cursor:pointer}
+.tg-cg button:hover{border-color:var(--navy)}
+.tg-cg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.tg-cg .td{border-color:var(--mute)}
+.tg-cf{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--mute)}
+.tg-cf u{text-decoration:none;display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--chip)}
+.tg-cf button{font:inherit;font-size:12px;margin-left:auto;color:var(--blue);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.tg-dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:4px}
+.tg-dh b{font-size:17px;letter-spacing:-.02em}
+.tg-nav{display:flex;gap:6px;margin-left:auto}
+.tg-nav button,.tg-jump button{font:inherit;font-size:12.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer;min-height:30px}
+.tg-nav button:hover:not(:disabled),.tg-jump button:hover{border-color:var(--navy)}
+.tg-nav button:disabled{color:var(--mute);opacity:.5;cursor:default}
+.tg-m{color:var(--mute);font-size:12.5px;line-height:1.5;margin:0 0 12px}
+.tg-jump{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
+.tg-jump span,.tg-rise>span{font-size:12px;color:var(--mute);margin-right:2px}
+.tg-rise{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tg-rise>span{flex-basis:100%}
+.tg-rise div{font-size:12.5px;border:1px solid var(--line);border-radius:4px;padding:3px 8px;white-space:nowrap}
+.tg-rise div b{font-weight:600}.tg-rise div em{font-style:normal;color:var(--r);font-weight:600;margin-left:5px;font-variant-numeric:tabular-nums}
+.tg-rise div small{font-size:11.5px;color:var(--mute);margin-left:4px}
 .tg-g{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:8px 40px;align-items:start}
 .tg-a{font-size:14.5px;line-height:1.7;max-width:840px}
-.tg-a h2{font-size:17px;margin:30px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
-.tg-a h3{font-size:15px;margin:20px 0 6px}
+.tg-a h2{font-size:18px;margin:34px 0 10px;padding-bottom:7px;border-bottom:2px solid var(--navy);scroll-margin-top:12px}
+.tg-a h2:first-child{margin-top:0}
+.tg-a h3{font-size:15px;margin:22px 0 6px}
 .tg-a li{margin-bottom:8px}
 .tg-a a{color:var(--blue);text-decoration:none;font-size:.88em;white-space:nowrap}
 .tg-a a:hover{text-decoration:underline}
-#tgOld{align-self:center;margin-left:8px;font-size:13px;min-height:32px}#tgOld.on{border-color:var(--navy);color:var(--ink);font-weight:600}
-.tg-m{color:var(--mute);font-size:12.5px;line-height:1.5;margin:0 0 16px}
+/* 왜 실었는지 꼬리표: 이벤트 / 공통 / 급증 */
+.tg-a code{font:inherit;font-size:11.5px;font-weight:600;padding:1px 6px;border-radius:3px;margin:0 1px;vertical-align:1px;white-space:nowrap;background:var(--chip);color:var(--blue)}
+.tg-a code.ev{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+.tg-a code.up{background:color-mix(in srgb,var(--r) 13%,transparent);color:var(--r)}
 .tg-s section{margin-bottom:24px}
 .tg-s h3{font-size:13.5px;margin:0 0 3px}
 .tg-s p{color:var(--mute);font-size:12px;margin:0 0 6px}
 .tg-s .co-t{font-size:12.5px}.tg-s .co-t th,.tg-s .co-t td{padding:5px 8px;white-space:normal}
 .tg-s .co-t td:nth-child(2){font-weight:600}.tg-s .co-t td:nth-child(n+3){color:var(--mute)}
 @media(max-width:1000px){.tg-g{grid-template-columns:minmax(0,1fr)}.tg-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;margin-top:20px;border-top:1px solid var(--line);padding-top:20px}}
+@media(max-width:700px){.tg-top{grid-template-columns:minmax(0,1fr)}.tg-cal{max-width:340px}.tg-nav{margin-left:0;flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -274,10 +310,11 @@ body.co-open{overflow:hidden}
   </div>
   <div id="vTg" hidden>
     <div class="top"><h1>텔레그램</h1><span class="asof" id="tgSub"></span></div>
-    <div class="itabs" id="ttabs" role="tablist" aria-label="정리 날짜"></div>
+    <div class="tg-top"><section class="tg-cal" id="tgCal" aria-label="정리 달력"></section><div id="tgDay"></div></div>
     <div id="tgBody"></div>
-    <p class="note">증권사·애널리스트 텔레그램 채널에 올라온 게시물을 매일 오전 9시에 Claude가 읽고 정리한 글입니다(종목 트래커의 텔레그램 정리와 같은 글). 휴장일에는 정리하지 않고 다음 영업일에 그 사이 게시물까지 한꺼번에 다룹니다. 괄호 안 출처를 누르면 원래 게시물이 새 탭으로 열립니다.<br>
-    집계표의 채널은 그 이름·낱말을 언급한 채널 수, 평소는 직전 구간들에서 차지하던 언급 비중대로라면 이번 구간에 언급했을 채널 수입니다. 애널리스트의 의견을 옮긴 것이며 투자 권유가 아닙니다.</p>
+    <p class="note">국내 증권사 공식 채널과 증권사 소속 애널리스트(개인·팀) 텔레그램 채널에 올라온 게시물을 매 영업일 오전 9시에 Claude가 읽고 매크로 → 산업 → 종목 차례로 정리한 글입니다. 휴장일에는 정리하지 않고 다음 영업일에 그 사이 게시물까지 한꺼번에 다룹니다. 읽는 채널 목록은 매주 새로 생기거나 없어진 채널을 반영해 고칩니다. 괄호 안 출처를 누르면 원래 게시물이 새 탭으로 열립니다.<br>
+    산업과 종목은 언급된 것을 다 싣지 않고 꼬리표가 붙는 것만 싣습니다. 이벤트: 그 구간에 실적 발표, 목표주가·투자의견 변경, 수주, 증자 같은 일이 실제로 있었던 것. 공통: 서로 다른 증권사 채널 3곳 이상이 같은 논점을 다룬 것. 급증: 언급한 채널 수가 직전 구간(전 영업일)과 평소 양쪽보다 1.5배 이상이면서 2곳 넘게 늘어난 것.<br>
+    집계표의 채널은 그 이름·낱말을 언급한 채널 수, 직전은 바로 앞 구간에서 언급한 채널 수, 평소는 직전 구간들에서 차지하던 언급 비중대로라면 이번 구간에 언급했을 채널 수입니다. 2026년 12월 11일까지의 글은 예전 구성(핵심 요약·섹터별·기업별)입니다. 애널리스트의 의견을 옮긴 것이며 투자 권유가 아닙니다.</p>
   </div>
 </div>
 <div id="pop" hidden></div>
@@ -601,33 +638,58 @@ addEventListener('message',e=>{const d=e.data,f=document.getElementById('indFram
   if(d.id&&indMap)openCo(indMap,String(d.id))});
 
 /* ---------- 텔레그램 탭 ---------- */
-// 정리 목록은 DATA.tg(최근 것부터), 글과 집계표는 누를 때 tg/<id>를 받아 푼다
-const TG_TABS=10,tgFmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+// 정리 목록은 DATA.tg(최근 것부터), 글과 집계표는 누를 때 tg/<id>를 받아 푼다. 날짜는 모두 한국 시간
+const tgFmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const tgYmd=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
 function tgT(iso,time){const p={};tgFmt.formatToParts(new Date(iso)).forEach(x=>p[x.type]=x.value);return `${p.month}.${p.day}(${p.weekday})`+(time?` ${p.hour}:${p.minute}`:'')}
+const tgKey=t=>tgYmd.format(new Date(t));  // 'YYYY-MM-DD'
 function loadTg(s){if(!tgCache.has(s))tgCache.set(s,loadBin('tg/'+s).catch(e=>{tgCache.delete(s);throw e}));return tgCache.get(s)}
-function drawTtabs(){
-  const L=DATA.tg||[];
+// 달력: 정리가 있는 날만 누를 수 있다. 하루에 정리가 둘이면 늦은 것을 연다
+let tgMonth=null;
+function drawCal(){
+  const L=DATA.tg||[],cal=document.getElementById('tgCal');
   document.getElementById('tgSub').textContent=L.length?`정리 ${L.length}건 · 최근 ${tgT(L[0].to,1)}까지`:'';
-  // 최근 10건은 탭으로, 그보다 오래된 정리는 고르는 칸으로
-  const old=L.slice(TG_TABS),inOld=old.some(i=>i.s===tgSel);
-  document.getElementById('ttabs').innerHTML=L.slice(0,TG_TABS).map(i=>`<button type="button" role="tab" data-s="${esc(i.s)}" aria-selected="${i.s===tgSel}" title="${esc(tgT(i.from,1))} ~ ${esc(tgT(i.to,1))} · 게시물 ${esc(i.posts)}건">${esc(tgT(i.to))}</button>`).join('')+
-    (old.length?`<select id="tgOld" aria-label="이전 정리"${inOld?' class="on"':''}><option value="">이전 정리 ${old.length}건</option>${old.map(i=>`<option value="${esc(i.s)}"${i.s===tgSel?' selected':''}>${esc(tgT(i.to))}</option>`).join('')}</select>`:'');
+  if(!L.length){cal.innerHTML='';return}
+  const days=new Map();for(let i=L.length-1;i>=0;i--)days.set(tgKey(L[i].to),L[i].s);
+  const keys=[...days.keys()].sort(),today=tgKey(Date.now()),lo=keys[0].slice(0,7),last=keys[keys.length-1],hi=(today>last?today:last).slice(0,7);
+  if(!tgMonth||tgMonth<lo||tgMonth>hi)tgMonth=last.slice(0,7);
+  const [y,m]=tgMonth.split('-').map(Number),lead=new Date(Date.UTC(y,m-1,1)).getUTCDay(),n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  let g='일월화수목금토'.split('').map(w=>`<i>${w}</i>`).join('')+'<span></span>'.repeat(lead);
+  for(let d=1;d<=n;d++){const k=`${tgMonth}-${String(d).padStart(2,'0')}`,s=days.get(k),td=k===today?' class="td"':'';
+    g+=s?`<button type="button" data-s="${esc(s)}" aria-pressed="${s===tgSel}"${td} aria-label="${m}월 ${d}일 정리 보기">${d}</button>`:`<span${td}>${d}</span>`}
+  cal.innerHTML=`<div class="tg-ch"><button type="button" data-m="-1" aria-label="이전 달"${tgMonth<=lo?' disabled':''}>‹</button><b>${y}년 ${m}월</b><button type="button" data-m="1" aria-label="다음 달"${tgMonth>=hi?' disabled':''}>›</button></div>`+
+    `<div class="tg-cg">${g}</div><div class="tg-cf"><u></u>정리가 있는 날<button type="button" data-s="${esc(L[0].s)}">최신 정리로</button></div>`;
 }
+function tgShift(by){const [y,m]=tgMonth.split('-').map(Number),d=new Date(Date.UTC(y,m-1+by,1));tgMonth=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;drawCal()}
 function tgTable(title,note,rows,usual){
-  const u=v=>v==null?'–':(+v).toFixed(1);
-  return `<section><h3>${esc(title)}</h3>${note?`<p>${esc(note)}</p>`:''}`+(rows&&rows.length?`<table class="co-t"><thead><tr><th>이름</th><th>채널</th>${usual?'<th>평소</th>':''}<th>게시물</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.channels)}</td>${usual?`<td>${u(r.usual)}</td>`:''}<td>${esc(r.posts)}</td></tr>`).join('')+'</tbody></table>':'<p>해당 없음</p>')+'</section>'}
+  const u=v=>v==null?'–':(+v).toFixed(1),pv=usual&&rows&&rows.some(r=>r.prev!=null);
+  return `<section><h3>${esc(title)}</h3>${note?`<p>${esc(note)}</p>`:''}`+(rows&&rows.length?`<table class="co-t"><thead><tr><th>이름</th><th>채널</th>${pv?'<th>직전</th>':''}${usual?'<th>평소</th>':''}<th>게시물</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.channels)}</td>${pv?`<td>${esc(r.prev??'–')}</td>`:''}${usual?`<td>${u(r.usual)}</td>`:''}<td>${esc(r.posts)}</td></tr>`).join('')+'</tbody></table>':'<p>해당 없음</p>')+'</section>'}
+// 달력 옆: 고른 날의 구간·건수, 앞뒤 정리로 가기, 글 안 갈래로 건너뛰기, 언급이 늘어난 항목
+function drawDay(d,heads){
+  const L=DATA.tg||[],i=L.findIndex(x=>x.s===tgSel),it=L[i],older=L[i+1],newer=L[i-1],p={};
+  tgFmt.formatToParts(new Date(it.to)).forEach(x=>p[x.type]=x.value);
+  const miss=d?[d.truncated.length?`일부만 받은 채널 ${d.truncated.length}곳`:'',d.failed.length?`수집 실패 ${d.failed.length}곳`:''].filter(Boolean).join(' · '):'';
+  document.getElementById('tgDay').innerHTML=
+    `<div class="tg-dh"><b>${+p.month}월 ${+p.day}일 (${esc(p.weekday)}) 정리</b><div class="tg-nav"><button type="button" ${older?`data-s="${esc(older.s)}"`:'disabled'}>← 이전 정리</button><button type="button" ${newer?`data-s="${esc(newer.s)}"`:'disabled'}>다음 정리 →</button></div></div>`+
+    `<p class="tg-m">${esc(tgT(it.from,1))} ~ ${esc(tgT(it.to,1))} 게시물 ${(+it.posts).toLocaleString()}건 · 글을 올린 채널 ${esc(it.channels)}곳${d&&d.registered?` (읽은 채널 ${esc(d.registered)}곳)`:''}${miss?' · '+miss:''}</p>`+
+    (heads&&heads.length?`<div class="tg-jump"><span>바로 가기</span>${heads.map((h,k)=>`<button type="button" data-j="${k}">${esc(h)}</button>`).join('')}</div>`:'')+
+    (d&&d.rising&&d.rising.length?`<div class="tg-rise"><span>언급이 늘어난 항목 · 언급한 채널 수 (${d.rising.some(r=>r.prev!=null)?'직전 구간 → 이번, ':''}평소)</span>${d.rising.map(r=>`<div><b>${esc(r.name)}</b>${r.prev!=null?`<small>${esc(r.prev)} →</small>`:''}<em>${esc(r.channels)}</em><small>평소 ${r.usual==null?'–':(+r.usual).toFixed(1)}</small></div>`).join('')}</div>`:'');
+}
 async function openTg(slug){
   const body=document.getElementById('tgBody'),L=DATA.tg||[];
-  if(!L.length){tgSel=null;drawTtabs();setHash('tg');body.innerHTML='<p class="ind-hint">텔레그램 정리가 아직 없습니다.</p>';return}
+  if(!L.length){tgSel=null;drawCal();document.getElementById('tgDay').innerHTML='';setHash('tg');body.innerHTML='<p class="ind-hint">텔레그램 정리가 아직 없습니다.</p>';return}
   if(!slug||!L.some(i=>i.s===slug))slug=L[0].s;
-  tgSel=slug;drawTtabs();setHash('tg/'+slug);
+  tgSel=slug;tgMonth=tgKey(L.find(i=>i.s===slug).to).slice(0,7);drawCal();drawDay();setHash('tg/'+slug);
   body.innerHTML='<div class="msg">정리 불러오는 중…</div>';
   try{
     const d=await loadTg(slug);if(tgSel!==slug)return;
-    const has=d.base>0,miss=[d.truncated.length?`일부만 받은 채널 ${d.truncated.length}곳`:'',d.failed.length?`수집 실패 ${d.failed.length}곳`:''].filter(Boolean).join(' · ');
-    body.innerHTML=`<div class="tg-g"><article class="md-a tg-a"><p class="tg-m">${esc(tgT(d.from,1))} ~ ${esc(tgT(d.to,1))} · 게시물 ${(+d.posts).toLocaleString()}건 · 채널 ${esc(d.channels)}곳${miss?' · '+miss:''}</p>${md(d.body)}</article>`+
-      `<aside class="tg-s" aria-label="언급 집계">${tgTable('언급이 늘어난 항목',has?`평소 = 직전 ${d.base}개 구간의 언급 비중 기준`:'비교할 이전 구간이 없습니다',d.rising,true)}${tgTable('많이 언급된 기업','',d.companies,has)}${tgTable('많이 언급된 주제','',d.themes,has)}</aside></div>`;
+    const has=d.base>0;
+    body.innerHTML=`<div class="tg-g"><article class="md-a tg-a">${md(d.body)}</article>`+
+      `<aside class="tg-s" aria-label="언급 집계">${tgTable('많이 언급된 기업',has?`평소 = 직전 ${d.base}개 구간의 언급 비중 기준`:'',d.companies,has)}${tgTable('많이 언급된 주제','',d.themes,has)}</aside></div>`;
+    const art=body.querySelector('article'),heads=[...art.querySelectorAll('h2')];
+    art.querySelectorAll('code').forEach(c=>{const t=c.textContent.trim();if(t==='이벤트')c.className='ev';else if(t==='급증')c.className='up'});
+    drawDay(d,heads.map(h=>h.textContent));
   }catch(_){if(tgSel===slug)body.innerHTML='<div class="msg">정리를 불러오지 못했습니다.</div>'}
 }
 
@@ -802,8 +864,9 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   document.getElementById('gnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b&&b.dataset.v!==view)setView(b.dataset.v)});
   document.getElementById('itabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)openInd(b.dataset.s===indSel?null:b.dataset.s)});
   document.getElementById('indBody').addEventListener('click',e=>{if(e.target.id==='indClose')openInd(null)});
-  document.getElementById('ttabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b&&b.dataset.s!==tgSel)openTg(b.dataset.s)});
-  document.getElementById('ttabs').addEventListener('change',e=>{if(e.target.id==='tgOld'&&e.target.value)openTg(e.target.value)});
+  document.getElementById('tgCal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)tgShift(+b.dataset.m);else if(b.dataset.s&&b.dataset.s!==tgSel)openTg(b.dataset.s)});
+  document.getElementById('tgDay').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.s)openTg(b.dataset.s);else if(b.dataset.j){const h=document.querySelectorAll('#tgBody article h2')[+b.dataset.j];if(h)h.scrollIntoView({behavior:'smooth',block:'start'})}});
   {const h=decodeURIComponent(location.hash.slice(1));if(/^ind(\/|$)/.test(h))setView('ind',h.slice(4)||null);else if(/^tg(\/|$)/.test(h))setView('tg',h.slice(3)||null)}
   const tb=document.getElementById('tb');
   // 3개월 차트 칸이나 종목명에 커서를 올리면 큰 차트
