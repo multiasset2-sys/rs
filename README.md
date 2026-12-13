@@ -134,16 +134,26 @@ tail -50 logs/build.log
 
 ## 종목정리 탭
 
-종목 트래커(별도 사이트)의 종목정리 화면을 보기 전용으로 옮긴 탭이다. 전체 종목 표와 이번 주 실적발표 일정, 종목을 누르면 실적·종목 분석·실적발표·밸류에이션·공시가 나온다.
+전체 종목 표와 이번 주 실적발표 일정, 종목을 누르면 실적·종목 분석·실적발표·밸류에이션·공시 다섯 탭이 나온다. 보기 전용이다.
+2026-12-13에 종목 트래커(별도 사이트)의 자료를 한 번 복사해 온 뒤로는 트래커와 따로 간다. 여기서 추가한 종목은 트래커에 생기지 않고, 그 반대도 같다.
 
-- 자료는 사이트를 만들 때마다(`build.py`) 종목 트래커의 읽기 전용 내보내기 주소(`/api/ingest/export`)에서 받는다. 숫자 계산과 표기는 트래커가 화면에 쓰는 것과 같은 함수로 해서 글자로 보내 주므로, 여기서는 계산하지 않고 그리기만 한다(`stocks.py`, `template.html`의 `st*` 함수).
-- 키는 GitHub Secret `RS_STOCKS_TOKEN`(트래커의 `EXPORT_TOKEN`과 같은 값). 이 Mac에서는 `~/.config/rs-dashboard/stocks.token`. 이 키로는 읽기만 된다.
-- 받은 자료는 다른 탭처럼 사이트 비밀번호로 암호화해 `st/_list.bin`(종목 표·일정)과 `st/<심볼>.bin`(종목 하나)으로 싣는다. 저장소에는 올리지 않는다.
-- 트래커에서 받지 못하면 사이트에 올라가 있던 지난 자료를 그대로 다시 싣는다.
-- 종목 추가, 글 수정, 엑셀 내려받기, 데이터 새로고침은 종목 트래커에서 한다. 트래커 화면 구성이 바뀌면 트래커의 `src/lib/exportView.ts`와 여기 화면을 같이 고친다(형식이 달라지면 `EXPORT_VERSION`과 `stocks.py`의 `VERSION`을 함께 올린다).
+- 종목 목록과 글(종목 분석, 콜 정리)은 `stocks/pack.enc`에 있다(콘텐츠 키로 암호화). 고치는 명령은 `stocks.py`.
+- 재무·시세·컨센서스·공시는 사이트를 만들 때마다 수집기(`stocks/`, Node)가 Yahoo Finance·SEC EDGAR·DART·네이버에서 받는다. 트래커의 수집·계산 코드를 복사한 것이라 숫자 기준이 같다.
+- 받은 자료는 사이트 비밀번호로 암호화해 `st/_list.bin`(종목 표·일정)과 `st/<심볼>.bin`으로 싣는다. 받아서 쌓아 둔 자료는 `st/_state.bin`(콘텐츠 키로 암호화)으로 사이트에 올려 두고 다음 실행이 이어 쓴다.
+- 수집이 통째로 실패하면 사이트에 올라가 있던 지난 화면을 그대로 다시 싣는다. 종목 하나만 실패하면 그 종목만 지난 자료로 둔다.
+- GitHub Secret: `RS_DART_API_KEY`(DART 공시), `RS_SEC_USER_AGENT`(SEC가 요구하는 연락처). 이 Mac에서는 `~/.config/rs-dashboard/stocks.env`.
+- `stocks/pack.enc`를 올리면 사이트를 바로 다시 만든다(약 6분).
 
 ```bash
-.venv/bin/python stocks.py check    # 받아 와서 종목 수와 크기만 확인
+(cd stocks && npm ci)                                  # 처음 한 번
+.venv/bin/python stocks.py list                        # 등록 종목
+.venv/bin/python stocks.py probe ORCL                  # 넣기 전에 자료가 받아지는지 확인
+.venv/bin/python stocks.py add ORCL --name 오라클 --path "소프트웨어>클라우드"
+.venv/bin/python stocks.py analysis ORCL 글.md         # 종목 분석 글
+.venv/bin/python stocks.py calls ORCL                  # 콜 목록과 정리 여부
+.venv/bin/python stocks.py call ORCL "FY2027 Q2" --management 경영진.md --qa 질의.md
+.venv/bin/python stocks.py remove ORCL
+git add stocks/pack.enc && git commit -m "종목정리: 오라클 추가" && git push
 ```
 
 ## 파일
@@ -152,6 +162,7 @@ tail -50 logs/build.log
 - `template.html` 대시보드 화면 (데이터 자리만 비어 있음)
 - `industry.py` 업종 분석 탭 자료 (지도 가져오기·암호화 묶음·빌드용 추출)
 - `industry/pack.enc` 업종 지도와 서술형 분석의 암호화 묶음
+- `stocks.py` 종목정리 탭 (종목 추가·글 넣기, 수집기 실행) / `stocks/` 수집기와 `pack.enc`(종목 목록과 글의 암호화 묶음)
 - `telegram.py` 텔레그램 탭 자료 (새 정리 합치기·암호화 묶음·빌드용 추출)
 - `tg_daily.py` 매일 요약: 게시물 수집, 언급 집계, 글 점검, 암호화해 올리기 (클라우드 예약 작업이 돌린다)
 - `tg_channels.py` 주간 채널 점검: 등록 채널 재확인, 새 채널 후보 찾기

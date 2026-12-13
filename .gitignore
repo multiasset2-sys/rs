@@ -21,4 +21,6 @@ tg/
 tg.tmp/
 st/
 st.tmp/
+stocks/node_modules/
+stocks/.data/
 com.jastock.rs-weekly-check.plist

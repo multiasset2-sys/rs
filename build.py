@@ -839,38 +839,47 @@ def write_telegram(key: bytes | None) -> list[dict]:
     return index
 
 
+def site_stock_file(name: str) -> bytes:
+    r = requests.get(f"{SITE_URL}st/{name}.bin?t={int(time.time())}", headers=UA, timeout=30)
+    r.raise_for_status()
+    return r.content
+
+
 def previous_stocks(key: bytes) -> dict[str, bytes]:
-    """지금 사이트에 올라가 있는 종목정리 파일(암호화된 그대로). 종목 트래커에서 새로 받지 못했을 때 쓴다."""
+    """지금 사이트에 올라가 있는 종목정리 파일(암호화된 그대로). 새로 받지 못했을 때 쓴다."""
     import stocks
-    bust = f"?t={int(time.time())}"
-
-    def one(name):
-        r = requests.get(f"{SITE_URL}st/{name}.bin{bust}", headers=UA, timeout=30)
-        r.raise_for_status()
-        return name, r.content
-
-    _, listing = one(stocks.LIST_FILE)
+    listing = site_stock_file(stocks.LIST_FILE)
     names = [s["symbol"] for s in json.loads(unseal(key, listing))["stocks"] if s.get("hasData")]  # 비밀번호가 바뀌었으면 여기서 실패
     with ThreadPoolExecutor(8) as ex:
-        return {stocks.LIST_FILE: listing, **dict(ex.map(one, names))}
+        return {stocks.LIST_FILE: listing, **dict(zip(names, ex.map(site_stock_file, names)))}
 
 
 def write_stocks(key: bytes | None) -> dict | None:
-    """종목정리 탭: st/_list(종목 표·실적 일정)와 종목마다 st/<심볼>. 종목 트래커에서 받아 그대로 싣는다."""
+    """종목정리 탭: st/_list(종목 표·실적 일정)와 종목마다 st/<심볼>, 다음 실행이 이어 쓸 누적 자료 st/_state.
+    종목 목록과 글은 stocks/pack.enc 에 있고, 재무·시세·공시는 수집기(stocks/)가 받아 온다."""
     import stocks
+    ckey = stocks.content_key()
+    state_raw, state = None, None
+    try:  # 지난 실행이 사이트에 올려 둔 누적 자료(콘텐츠 키로 암호화돼 있다)
+        state_raw = site_stock_file(stocks.STATE_FILE)
+        state = stocks.open_state(state_raw, ckey) if ckey else None
+    except Exception as e:
+        log.info("종목정리: 사이트의 누적 자료를 읽지 못함 (%s)", type(e).__name__)
     files, sealed = None, None
     try:
-        files = stocks.fetch()
-        if files is None:
-            log.info("종목정리: 키가 없어 받지 않음 (RS_STOCKS_TOKEN)")
+        got = stocks.collect(state, ckey)
+        if got is None:
+            log.info("종목정리: 묶음이나 키가 없어 만들지 않음 (stocks/pack.enc, RS_CONTENT_KEY)")
+        else:
+            files, state_raw = got
     except Exception as e:  # 종목정리 탭 문제로 RS 갱신 전체를 멈추지 않는다
-        log.warning("종목정리 자료를 받지 못했습니다: %s", e)
-    if files is None and key:
-        try:
-            sealed = previous_stocks(key)
-            log.info("종목정리: 사이트에 올라가 있는 지난 자료를 그대로 씀 (%d개)", len(sealed) - 1)
-        except Exception as e:
-            log.warning("종목정리: 지난 자료도 가져오지 못했습니다: %s", e)
+        log.warning("종목정리 자료를 만들지 못했습니다: %s", e)
+        if key:
+            try:
+                sealed = previous_stocks(key)
+                log.info("종목정리: 사이트에 올라가 있는 지난 자료를 그대로 씀 (%d종목)", len(sealed) - 1)
+            except Exception as e2:
+                log.warning("종목정리: 지난 자료도 가져오지 못했습니다: %s", e2)
     if not files and not sealed:
         shutil.rmtree(ST_DIR, ignore_errors=True)
         return None
@@ -884,6 +893,8 @@ def write_stocks(key: bytes | None) -> dict | None:
             (tmpdir / f"{name}.json").write_bytes(raw)
     for name, blob in (sealed or {}).items():
         (tmpdir / f"{name}.bin").write_bytes(blob)
+    if state_raw:
+        (tmpdir / f"{stocks.STATE_FILE}.bin").write_bytes(state_raw)
     shutil.rmtree(ST_DIR, ignore_errors=True)
     tmpdir.rename(ST_DIR)
     n = len(files or sealed) - 1

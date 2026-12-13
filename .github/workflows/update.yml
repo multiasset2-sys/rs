@@ -7,11 +7,11 @@ on:
     - cron: "5 7 * * 1-5"
     # 매주 토요일 09:00 KST: 상장폐지·신규상장·S&P500 편입·편출을 반영해 종목 목록을 갱신한 뒤 사이트를 다시 만든다
     - cron: "0 0 * * 6"
-  # 텔레그램 정리 묶음을 직접 올렸을 때 사이트를 다시 만든다. 주가는 한국만 다시 계산한다.
+  # 텔레그램 정리 묶음이나 종목정리 묶음(종목 추가, 글 수정)을 올렸을 때 사이트를 다시 만든다. 주가는 한국만 다시 계산한다.
   # (매일 요약은 "텔레그램 정리 반영" 워크플로가 묶음을 합친 뒤 이 워크플로를 kr 모드로 직접 시작한다)
   push:
     branches: [main]
-    paths: ["telegram/pack.enc"]
+    paths: ["telegram/pack.enc", "stocks/pack.enc"]
   workflow_dispatch:             # Actions 탭에서 수동 실행
     inputs:
       mode:
@@ -45,6 +45,15 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # 종목정리 탭 수집기(stocks/)
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: stocks/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: stocks
+
       # 규칙 기반이라 AI를 쓰지 않는다. 바뀐 목록(암호화된 지도 변경분, 상장폐지 목록, S&P500 예비 목록)은 저장소에 커밋한다
       - name: 주간 종목 목록 갱신
         continue-on-error: true   # 목록 갱신이 실패해도 사이트는 지난 목록으로 만든다
@@ -68,8 +77,9 @@ jobs:
           RS_REQUIRE_PASSWORD: "1"
           # 업종 분석 묶음(industry/pack.enc)과 텔레그램 정리 묶음(telegram/pack.enc)을 푸는 키. 공개 저장소라 원본 대신 암호화 묶음만 올린다
           RS_CONTENT_KEY: ${{ secrets.RS_CONTENT_KEY }}
-          # 종목정리 탭: 종목 트래커의 읽기 전용 내보내기 키. 없거나 받지 못하면 사이트에 있던 지난 자료를 그대로 쓴다
-          RS_STOCKS_TOKEN: ${{ secrets.RS_STOCKS_TOKEN }}
+          # 종목정리 탭 수집기가 쓰는 값: DART 공시 API 키, SEC가 요구하는 연락처 User-Agent. 없으면 그 출처의 자료만 빠진다
+          DART_API_KEY: ${{ secrets.RS_DART_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.RS_SEC_USER_AGENT }}
           # 예약 실행은 항상 전체(한국·미국 종가). 수동 실행은 고른 방식대로. 텔레그램 묶음이 올라와 도는 실행은 한국만
           RS_MODE: ${{ ((github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'kr')) && 'kr') || 'full' }}
         run: python build.py

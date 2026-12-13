@@ -1,0 +1,16 @@
+{
+  "name": "rs-stocks",
+  "private": true,
+  "type": "module",
+  "description": "종목정리 탭 수집기: 종목별 재무·밸류에이션·공시를 받아 화면 값으로 만든다",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "yahoo-finance2": "^4.0.2"
+  }
+}
