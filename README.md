@@ -166,7 +166,7 @@ git add stocks/pack.enc && git commit -m "종목정리: 오라클 추가" && git
 
 - 원문은 stockanalysis.com 의 공개 원문 페이지에서 받는다. 거기에 없는 종목이나 아직 올라오지 않은 콜은 건너뛰고 다음 실행에서 다시 본다.
 - 클라우드 환경의 네트워크 허용 목록에 `stockanalysis.com`, `multiasset2-sys.github.io`가 있어야 한다.
-- `RS_CALLS_KEY`는 GitHub Secret, 이 Mac의 `~/.config/rs-dashboard/calls.key`, 예약 작업 안내문 세 곳에 같은 값으로 둔다. 이 키로는 대기 목록만 읽을 수 있다.
+- `RS_CALLS_KEY`는 GitHub Secret, 이 Mac의 `~/.config/rs-dashboard/calls.key`, 클라우드 환경의 환경 변수 세 곳에 같은 값으로 둔다. 이 키로는 대기 목록만 읽을 수 있다.
 
 ## 파일
 
