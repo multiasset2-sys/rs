@@ -24,3 +24,4 @@ st.tmp/
 stocks/node_modules/
 stocks/.data/
 com.jastock.rs-weekly-check.plist
+com.jastock.rs-schedule-guard.plist
