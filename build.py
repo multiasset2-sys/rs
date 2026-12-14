@@ -809,7 +809,50 @@ def write_industry(key: bytes | None, px: dict | None = None) -> list[dict]:
     shutil.rmtree(IND_DIR, ignore_errors=True)
     tmpdir.rename(IND_DIR)
     log.info("업종 지도 %d개, 분석 글 %d개: %s", len(files), sum(i["a"] for i in index), IND_DIR)
+    global IND_ZONES
+    IND_ZONES = industry_zones(files)
     return index
+
+
+IND_ZONES: dict[str, list[tuple[str, str]]] = {}  # 종목코드(국내) 또는 티커(해외) → [(지도 slug, 세부 분야), ...]
+
+
+def industry_zones(files: dict[str, bytes]) -> dict[str, list[tuple[str, str]]]:
+    """업종 지도에서 기업마다 놓인 세부 분야(지도 칸 이름)를 모은다. 칸 앞 공정 번호('3 식각')는 뗀다."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for slug, raw in files.items():
+        m = json.loads(raw)
+        for c in m.get("cos") or []:
+            key = c.get("code") if c.get("kr") else c.get("id")
+            name = (m.get("zones") or {}).get(c.get("z"))
+            if key and name:
+                z = re.sub(r"^(\d+\s+|해외\s+)", "", name)
+                if (slug, z) not in out.setdefault(key, []):
+                    out[key].append((slug, z))
+    return out
+
+
+def add_subsectors(rows: list[dict]) -> None:
+    """RS 표 행에 세부 분야(zs)를 붙인다. 지도 여러 곳에 나오는 기업은 같은 업종 종목이 가장 많이 놓인 지도를 고른다.
+    ETF와 업종 지도에 없는 종목은 비워 둔다."""
+    if not IND_ZONES:
+        return
+    from collections import Counter
+    pref: dict[str, Counter] = {}
+    for r in rows:
+        z = IND_ZONES.get(r["c"]) if r.get("m") != "US ETF" else None
+        if z and len({s for s, _ in z}) == 1 and r.get("s"):
+            pref.setdefault(r["s"], Counter())[z[0][0]] += 1
+    for r in rows:
+        r.pop("zs", None)
+        if r.get("m") == "US ETF":
+            continue
+        z = IND_ZONES.get(r["c"])
+        if not z:
+            continue
+        cnt = pref.get(r.get("s") or "", Counter())
+        best = max(z, key=lambda x: cnt.get(x[0], 0))  # 동률이면 지도 순서상 앞의 것
+        r["zs"] = best[1]
 
 
 def write_telegram(key: bytes | None) -> list[dict]:
@@ -925,6 +968,7 @@ def write(charts: dict, data: dict, extra_bins: dict[str, bytes] | None = None, 
     tmpdir.rename(CHART_DIR)
     log.info("일봉 파일 %d개: %s", len(charts) + len(extra_bins or {}), CHART_DIR)
     data["ind"] = write_industry(key, ind_px)
+    add_subsectors(data.get("rows") or [])
     data["tg"] = write_telegram(key)
     data["st"] = write_stocks(key)
     OUT_JSON.parent.mkdir(exist_ok=True)
