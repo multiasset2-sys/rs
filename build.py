@@ -897,7 +897,8 @@ def add_subsectors(rows: list[dict]) -> None:
             r.pop(k, None)
         if r.get("m") == "US ETF":
             continue
-        z = IND_ZONES.get(r["c"]) or IND_ZONES.get(SHARE_CLASS.get(r["c"], ""))
+        z = (IND_ZONES.get(r["c"]) or IND_ZONES.get(r["c"].replace(".", "-"))  # 지도는 야후 티커(BRK-B)
+             or IND_ZONES.get(SHARE_CLASS.get(r["c"], "")))
         if not z:
             continue
         cnt = pref.get(r.get("s") or "", Counter())
