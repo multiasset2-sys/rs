@@ -542,7 +542,8 @@ def _ret_at(c: np.ndarray, lag: int, n: int) -> float | None:
 
 
 def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
-    """members: (업종명, 종목 종가, 기준 지수 종가). 반환 {"d": 시점 날짜, "g": {업종: {"n": 종목 수, "p": [[장기, 단기], ...]}}}"""
+    """members: (업종명, 종목 종가, 기준 지수 종가). 반환 {"d": 시점 날짜, "g": {업종: {"n": 종목 수, "p": [[장기, 단기], ...]}}}
+    업종명이 빈 종목은 순위 점수 계산에만 쓰고 묶음에는 넣지 않는다(테마 지도: 테마 없는 종목도 같은 시장 순위에 넣는다)."""
     if not members:
         return {}
     data = [(sec, c[c > 0].to_numpy(float), b.to_numpy(float)) for sec, c, b in members]
@@ -565,6 +566,8 @@ def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
 
         acc: dict[str, list] = {}
         for i, (sec, _, _) in enumerate(data):
+            if not sec:
+                continue
             s_ = avg(sc["m1"].get(i), sc["m3"].get(i))
             l_ = avg(sc["m6"].get(i), sc["m12"].get(i))
             if s_ is not None and l_ is not None:
@@ -573,7 +576,8 @@ def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
             out_pts.setdefault(sec, {})[lag] = [round(sum(x for x, _ in v) / len(v), 1), round(sum(y for _, y in v) / len(v), 1)]
     count: dict[str, int] = {}
     for sec, _, _ in data:
-        count[sec] = count.get(sec, 0) + 1
+        if sec:
+            count[sec] = count.get(sec, 0) + 1
     groups = {sec: {"n": count[sec], "p": [pts.get(l) for l in MAP_LAGS]} for sec, pts in out_pts.items() if 0 in pts}
     dates = [ref.index[-1 - l].strftime("%m/%d") if len(ref) > l else "" for l in MAP_LAGS]
     return {"d": dates, "g": groups}
@@ -613,10 +617,11 @@ def previous_us(key: bytes) -> tuple[list[dict], dict, str, dict[str, bytes], di
     with ThreadPoolExecutor(12) as ex:
         bins = dict(ex.map(one, [r["c"] for r in rows]))
     sec = prev.get("sec") or {}
+    thm = prev.get("thm") or {}
     if "spx" not in sec or "usetf" not in sec:
         raise RuntimeError("사이트에 미국 업종 지도 데이터가 없습니다")
     log.info("미국 데이터는 사이트의 %s 기준을 그대로 씀 (%d종목)", prev["asof"]["us"], len(rows))
-    return rows, prev["bm"]["SPX"], prev["asof"]["us"], bins, {"spx": sec["spx"], "usetf": sec["usetf"]}
+    return rows, prev["bm"]["SPX"], prev["asof"]["us"], bins, {"spx": sec["spx"], "usetf": sec["usetf"]}, thm.get("spx")
 
 
 def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
@@ -694,6 +699,27 @@ def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
     if prev:
         rows += prev[0]
         extra = prev[3]
+    # 테마 지도: 업종 분석 지도의 세부 분야(테마)별로 같은 방식의 점수 평균. 테마 없는 종목도 순위 계산에는 넣는다
+    thm: dict = {}
+    try:
+        load_zones()
+        add_subsectors(rows)
+        th = {r["c"]: r.get("th") for r in rows}
+        thm["kr"] = sector_map([(th.get(r["c"]), krp[r["c"]]["Close"], ks if r["m"] == "KOSPI" else kq)
+                                for r in kr if r["c"] in kept])
+        if prev:
+            if prev[5]:
+                thm["spx"] = prev[5]
+        else:
+            thm["spx"] = sector_map([(th.get(r["c"]), usp[r["y"]]["Close"], idx["^GSPC"]["Close"]) for r in us
+                                     if r["m"] == "S&P500" and r["c"] in kept])
+        for k, v in thm.items():
+            if v:
+                v["full"] = {r["th"]: r["thf"] for r in rows if r.get("th")}
+                v["full"] = {n: f for n, f in v["full"].items() if n in v.get("g", {})}
+        log.info("테마 지도: " + ", ".join(f"{k} {len(v.get('g', {}))}개" for k, v in thm.items()))
+    except Exception as e:  # 테마 지도 문제로 RS 갱신 전체를 멈추지 않는다
+        log.warning("테마 지도를 만들지 못했습니다: %s", e)
     ind_px = industry_prices(krp, {r["c"]: r["cap"] for r in kr if r.get("cap")})
     log.info("최종 %d개 종목 (오래된 시세 %d개 제외), %.0f초", len(rows), stale, time.time() - t0)
 
@@ -706,6 +732,7 @@ def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
         "generated": now.strftime("%Y-%m-%d %H:%M"),
         "bm": bm,
         "sec": sec,
+        "thm": thm,
         "rows": rows,
     }, extra, ind_px
 
@@ -832,6 +859,21 @@ def industry_zones(files: dict[str, bytes]) -> dict[str, list[tuple[str, str]]]:
     return out
 
 
+# 같은 회사의 다른 주식 종류: 업종 지도에는 한쪽만 있다
+SHARE_CLASS = {"GOOG": "GOOGL", "FOX": "FOXA", "NWS": "NWSA"}
+
+
+def load_zones() -> None:
+    """업종 분석 지도에서 기업별 세부 분야를 읽어 둔다(주가 갱신 없이)."""
+    global IND_ZONES
+    if IND_ZONES:
+        return
+    import industry
+    out = industry.build_outputs()
+    if out:
+        IND_ZONES = industry_zones(out[1])
+
+
 def add_subsectors(rows: list[dict]) -> None:
     """RS 표 행에 세부 분야(zs)를 붙인다. 지도 여러 곳에 나오는 기업은 같은 업종 종목이 가장 많이 놓인 지도를 고른다.
     ETF와 업종 지도에 없는 종목은 비워 둔다."""
@@ -843,16 +885,27 @@ def add_subsectors(rows: list[dict]) -> None:
         z = IND_ZONES.get(r["c"]) if r.get("m") != "US ETF" else None
         if z and len({s for s, _ in z}) == 1 and r.get("s"):
             pref.setdefault(r["s"], Counter())[z[0][0]] += 1
+    import industry
+    label = {s: l for s, _, l in industry.MAPS}
+    # 테마 이름: 칸 이름이 여러 지도에 겹치면('부품', '장비') 지도 이름을 앞에 붙인다
+    slugs_of: dict[str, set] = {}
+    for v in IND_ZONES.values():
+        for s, z in v:
+            slugs_of.setdefault(z, set()).add(s)
     for r in rows:
-        r.pop("zs", None)
+        for k in ("zs", "th", "thf"):
+            r.pop(k, None)
         if r.get("m") == "US ETF":
             continue
-        z = IND_ZONES.get(r["c"])
+        z = IND_ZONES.get(r["c"]) or IND_ZONES.get(SHARE_CLASS.get(r["c"], ""))
         if not z:
             continue
         cnt = pref.get(r.get("s") or "", Counter())
         best = max(z, key=lambda x: cnt.get(x[0], 0))  # 동률이면 지도 순서상 앞의 것
         r["zs"] = best[1]
+        lb = label.get(best[0], best[0])
+        r["th"] = best[1] if len(slugs_of.get(best[1], ())) == 1 else f"{lb} {best[1]}"
+        r["thf"] = f"{lb} › {best[1]}"
 
 
 def write_telegram(key: bytes | None) -> list[dict]:
