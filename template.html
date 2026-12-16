@@ -140,6 +140,12 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .md.dim{opacity:.12}
 .md.sel text{font-size:12.5px;font-weight:700}
 .md:hover circle{stroke:var(--ink)}
+.mh .ring{transform-box:fill-box;transform-origin:center;animation:mhp 1.3s ease-out infinite}
+@keyframes mhp{0%{transform:scale(1);opacity:.95}100%{transform:scale(2.6);opacity:0}}
+.mh text{font-size:12.5px;font-weight:700;fill:var(--bg);stroke:none}
+#tb tr.pick>td{box-shadow:inset 0 2px 0 var(--blue),inset 0 -2px 0 var(--blue)}
+.pickTo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;font:inherit;font-size:13px;color:var(--bg);background:var(--ink);border:0;border-radius:18px;padding:7px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@media (prefers-reduced-motion:reduce){.mh .ring{animation:none}}
 #mapSvg .tr text,#tmapSvg .tr text{font-size:10px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .map-info{font-size:12px;color:var(--mute);min-height:20px;margin-top:4px;line-height:1.6}
 .map-info b{color:var(--ink)}
@@ -535,7 +541,7 @@ function body(){
   const html=list.map(r=>{
     const us=!isKR(r);
     const ma=r.ma==null?'<td class="ma na">—</td>':`<td class="ma ${r.ma?'pass':'fail'}" title="200일선 대비 ${r.gap>0?'+':''}${r.gap}%">${r.ma?'PASS':'FAIL'}</td>`;
-    return `<tr class="${us?'us':''}" data-c="${esc(r.c)}"><td class="c-code sticky1">${esc(r.c)}</td><td class="c-name sticky2" title="${esc(r.n)} · 네이버 증권 열기"><a href="${esc(naverUrl(r))}" target="_blank" rel="noopener" class="nm">${esc(r.n)}</a></td>`+
+    return `<tr class="${us?'us':''}${r.c===pick?' pick':''}" data-c="${esc(r.c)}"><td class="c-code sticky1">${esc(r.c)}</td><td class="c-name sticky2" title="${esc(r.n)} · 네이버 증권 열기"><a href="${esc(naverUrl(r))}" target="_blank" rel="noopener" class="nm">${esc(r.n)}</a></td>`+
     `<td class="sec">${r.s?`<button type="button" class="sb" data-s="${esc(r.s)}" title="${esc(r.sf||r.s)} · 이 업종만 보기">${esc(r.s)}</button>`:''}</td><td class="zs"${r.zs?` title="업종 분석 지도의 분야: ${esc(r.zs)}"`:''}>${esc(r.zs||'')}</td>`+
     `<td class="cat ${us?'us':'kr'}">${esc(r.m)}</td><td class="capc">${esc(r.capS)}</td><td class="spark">${spark(r)}</td>`+
     P.map(([k,,c])=>rsCell(r,k,c)).join('')+
@@ -558,9 +564,25 @@ const QN=['주도','개선','약화','부진'],QC=['var(--blue)','var(--g)','var
 const quad=(x,y)=>y>=50?(x>=50?0:1):(x>=50?2:3);
 // 업종 지도와 테마 지도는 같은 그리기 코드를 쓴다. 테마는 업종 분석 지도의 세부 분야
 const RSMAPS=[{id:'map',src:'sec',what:'업종',st:'rs-map',sel:null},{id:'tmap',src:'thm',what:'테마',st:'rs-tmap',sel:null}];
-let thSel='';
+let thSel='',pick=null; // pick: 표에서 누른 종목 코드. 두 지도에서 그 업종·테마 점을 강조한다
 const $m=(o,k)=>document.getElementById(o.id+k);
 function drawMap(){RSMAPS.forEach(drawOne)}
+// 표에서 종목을 누르면 지도에서 그 종목의 업종·테마 점을 강조한다. 같은 종목을 다시 누르면 끈다
+let pickT;
+function pickRow(tr,keep){
+  const c=tr.dataset.c;
+  pick=pick===c&&!keep?null:c;
+  document.querySelectorAll('#tb tr.pick').forEach(x=>x.classList.remove('pick'));
+  if(pick)tr.classList.add('pick');
+  drawMap();
+  let b=document.querySelector('.pickTo');clearTimeout(pickT);
+  const m=document.getElementById('map');
+  if(!pick||m.hidden||m.getBoundingClientRect().bottom>60){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.type='button';b.className='pickTo';document.body.appendChild(b);
+    b.addEventListener('click',()=>{m.scrollIntoView({behavior:'smooth',block:'start'});b.remove()})}
+  const r=byCode.get(pick);b.textContent=`${r.n}: ${[r.s,r.th].filter(Boolean).join(' · ')} 지도에서 보기 ↑`;
+  pickT=setTimeout(()=>b.remove(),5000);
+}
 function drawOne(o){
   const M=DATA[o.src]&&DATA[o.src][tab],box=document.getElementById(o.id);let mapSel=o.sel;
   if(!M||!M.g){box.hidden=true;return}
@@ -570,7 +592,8 @@ function drawOne(o){
   const minN=o.src==='thm'?(tab==='kr'?5:3):tab==='usetf'?1:3;
   $m(o,'Sub').textContent=`가로 장기(6·12개월) · 세로 단기(1·3개월) RS 점수의 ${o.what} 평균, 50이 기준 · ${minN>1?minN+'종목 이상 '+o.what+' · ':''}${o.src==='thm'?'테마는 업종 분석 지도의 세부 분야 · ':''}${M.d[M.d.length-1]} 기준`;
   if(!open){$m(o,'Tip').hidden=true;return}
-  const G=Object.entries(M.g).filter(([,g])=>g.n>=minN&&g.p[g.p.length-1]).map(([name,g])=>({name,n:g.n,p:g.p,c:g.p[g.p.length-1]}));
+  const pr=pick&&byCode.get(pick),pk=pr&&(o.src==='thm'?pr.th:pr.s); // 표에서 누른 종목의 업종·테마는 종목 수가 적어도 보인다
+  const G=Object.entries(M.g).filter(([n,g])=>(g.n>=minN||n===pk)&&g.p[g.p.length-1]).map(([name,g])=>({name,n:g.n,p:g.p,c:g.p[g.p.length-1]}));
   if(mapSel&&!G.some(g=>g.name===mapSel))mapSel=o.sel=null;
   const svg=$m(o,'Svg'),W=Math.max(300,Math.round(svg.parentNode.clientWidth)),H=W<640?330:410;
   const ml=36,mr=14,mt=12,mb=30,pw=W-ml-mr,ph=H-mt-mb;
@@ -624,14 +647,23 @@ function drawOne(o){
         pts.slice(0,-1).map((p,i)=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i===0?3.5:2.6}" style="fill:var(--bg);stroke:${col}" stroke-width="1.5"/><text x="${p.x.toFixed(1)}" y="${(p.y-6).toFixed(1)}" text-anchor="middle">${esc(p.d)}</text>`).join('')+`</g>`;
     }
   }
+  // 표에서 누른 종목의 업종·테마 점: 깜빡이는 고리와 큰 이름표
+  const pg=pk&&G.find(g=>g.name===pk);
+  let mark='';
+  if(pg){const x=X(pg.c[0]),y=Y(pg.c[1]),r=rad(pg),col=QC[quad(pg.c[0],pg.c[1])],t=`${pk} · ${pr.n}`,tw=[...t].length*12.5+12,
+      lx=Math.min(Math.max(x-tw/2,ml),ml+pw-tw),ly=y-r-30<mt?y+r+8:y-r-30;
+    mark=`<g class="mh" pointer-events="none"><circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+3).toFixed(1)}" fill="none" style="stroke:${col}" stroke-width="3"/>`+
+      `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+2).toFixed(1)}" style="fill:${col}" stroke="var(--ink)" stroke-width="2"/>`+
+      `<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${tw.toFixed(1)}" height="22" rx="4" style="fill:var(--ink)"/><text x="${(lx+tw/2).toFixed(1)}" y="${(ly+15.5).toFixed(1)}" text-anchor="middle">${esc(t)}</text></g>`}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
-  svg.innerHTML=h+(sel?dots.replace(/(<g class="md sel"[\s\S]*?<\/g>)/,'')+trail+(dots.match(/<g class="md sel"[\s\S]*?<\/g>/)||[''])[0]:dots);
+  svg.innerHTML=h+(sel?dots.replace(/(<g class="md sel"[\s\S]*?<\/g>)/,'')+trail+(dots.match(/<g class="md sel"[\s\S]*?<\/g>/)||[''])[0]:dots)+mark;
   // 아래 설명
   const info=$m(o,'Info'),full=n=>(M.full&&M.full[n])||n;
   if(sel){
     const f=sel.p.find(Boolean),fi=sel.p.indexOf(f),fq=quad(f[0],f[1]),nq=quad(sel.c[0],sel.c[1]);
     info.innerHTML=`<b>${esc(full(sel.name))}</b> ${sel.n}종목 · ${esc(M.d[fi])} <span style="color:${QC[fq]}">${QN[fq]}</span> (장기 ${Math.round(f[0])} · 단기 ${Math.round(f[1])}) → ${esc(M.d[M.d.length-1])} <b style="color:${QC[nq]}">${QN[nq]}</b> (장기 ${Math.round(sel.c[0])} · 단기 ${Math.round(sel.c[1])})<button type="button" id="${o.id}Filter">표에서 이 ${o.what}만 보기</button>`;
-  }else info.textContent=`점을 누르면 최근 1달(1주 간격) 움직임이 화살표로 보입니다. 점 크기는 종목 수, 색은 지금 있는 사분면입니다.${o.src==='thm'?' 이름이 잘린 점은 마우스를 올리면 보입니다.':''}`;
+  }else if(pr&&!pg)info.textContent=`${pr.n}의 ${o.what}${o.what==='테마'?'가':'이'} ${pk?'아직 점수가 없어':'정해지지 않아'} 이 지도에 없습니다.`;
+  else info.textContent=`점을 누르면 최근 1달(1주 간격) 움직임이 화살표로 보입니다. 점 크기는 종목 수, 색은 지금 있는 사분면입니다.${o.src==='thm'?' 이름이 잘린 점은 마우스를 올리면 보입니다.':''}`;
 }
 function mapTip(o,e){
   const tip=$m(o,'Tip'),gEl=e.target.closest&&e.target.closest('.md');
@@ -1100,7 +1132,7 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
     lb.onclick=()=>{try{localStorage.removeItem('rs-key');sessionStorage.removeItem('rs-key')}catch(_){}location.reload()};document.getElementById('asof').after(lb)}
   document.getElementById('maOnly').checked=maOnly;
   prep();render();
-  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;capMin=0;secSel='';thSel='';RSMAPS.forEach(o=>o.sel=null);hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
+  document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;capMin=0;secSel='';thSel='';pick=null;RSMAPS.forEach(o=>o.sel=null);hidePop();try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render()});
   document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;sk=sk.replace(/^(rs|sc)_/,mode==='score'?'sc_':'rs_');save();render()});
   const sortBy=k=>{if(sk===k)dir=-dir;else{sk=k;dir=['c','n','m','s','zs'].includes(k)?1:-1}save();head();body()};
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawMap();setHH()},120)});if(document.fonts)document.fonts.ready.then(()=>{drawMap();setHH()});
@@ -1148,6 +1180,7 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
     const sb=e.target.closest('button.sb');if(sb){secSel=sb.dataset.s;secOpts();body();return}
     if(e.target.closest('button.thx')){thSel='';body();return}
     if(e.target.closest('a.nm'))return; // 네이버 종목 페이지는 링크 그대로 새 탭에서 열린다
+    const tr=e.target.closest('tr[data-c]');if(tr)pickRow(tr,!!e.target.closest('td.spark')); // 차트 칸을 누를 때는 강조를 끄지 않는다
     const cell=e.target.closest('td.spark');if(!cell)return;e.stopPropagation();clearTimeout(popTimer);
     if(pinned()&&popCode===cell.parentElement.dataset.c)hidePop();else showPop(cell,null,true)});
   pop.addEventListener('click',e=>{if(e.target.closest('.x'))hidePop()});
