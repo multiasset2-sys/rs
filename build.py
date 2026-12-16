@@ -330,12 +330,69 @@ def kr_adjust(kr: list[dict], krp: dict[str, pd.DataFrame]) -> None:
     try:
         yp = yahoo_prices(list(tick.values()))
     except Exception as e:
-        log.warning("수정주가 비교용 Yahoo 시세를 받지 못해 원본 가격을 씁니다: %s", e)
-        return
-    fixed = []
+        log.warning("수정주가 비교용 Yahoo 시세를 받지 못해 거래정지 뒤 시가로만 맞춥니다: %s", e)
+        yp = {}
+    fixed, odd = [], []
+
+    def halted(d, dt):
+        """그 전날이 거래정지(시가·고가·저가가 비어 종가로 채워져 하루 내내 같은 값)였는지"""
+        i = d.index.get_loc(dt)
+        return i >= 1 and float(d["High"].iloc[i - 1]) == float(d["Low"].iloc[i - 1])
+
+    def nice_of(jump):
+        nice = float(Fraction(1 / jump).limit_denominator(20))
+        return 1 / nice if nice > 0 and abs(nice * jump - 1) < 0.02 else jump
+
+    def apply(c, d, events):
+        f = pd.Series(1.0, index=d.index)
+        for dt, sv in events:
+            f[f.index < dt] /= sv          # 이전 가격 × (이전 비율 ÷ 이후 비율)
+        for col in ("Open", "High", "Low", "Close"):
+            d[col] = d[col] * f
+        fixed.append(f"{c}({', '.join(dt.strftime('%m/%d') + f' ×{1/sv:.3g}' for dt, sv in events)})")
+
+    def fix_glitch(c, d, yc, dt):
+        """네이버 일봉에 하루 종가가 잘못 찍혀 생긴 30% 넘는 등락(권리 변동 아님)을 Yahoo 종가로 고친다.
+        그날과 전날 중 네이버와 Yahoo가 3% 넘게 다른 날만 바꾸고, 고친 뒤 등락이 가격제한폭 안일 때만 남긴다."""
+        i = d.index.get_loc(dt)
+        if i < 2:                          # 상장 첫날·둘째 날은 원래 크게 움직일 수 있다
+            return False
+        days = [x for x in d.index[i - 1:i + 1] if x in yc.index and yc[x] > 0 and abs(d.at[x, "Close"] / yc[x] - 1) > 0.03]
+        if not days:
+            return False
+        old = {x: d.loc[x].copy() for x in days}
+        for x in days:
+            v = float(yc[x])
+            d.at[x, "Close"] = v
+            d.at[x, "High"] = max(float(d.at[x, "High"]), v)
+            d.at[x, "Low"] = min(float(d.at[x, "Low"]), v)
+        if abs(d["Close"].iloc[i] / d["Close"].iloc[i - 1] - 1) > 0.32:
+            for x, row in old.items():
+                d.loc[x] = row
+            return False
+        fixed.append(f"{c}({'·'.join(f'{x:%m/%d}' for x in days)} 종가)")
+        return True
+
+    def by_open(c, d):
+        """Yahoo 값이 없을 때: 거래정지 뒤 재개일의 시가를 기준가로 보고 이전 가격을 맞춘다(감자·병합 재상장)"""
+        rr = d["Close"].pct_change()
+        ev = []
+        for dt, r in rr[rr.abs() > 0.305].items():
+            if not halted(d, dt):
+                continue
+            i = d.index.get_loc(dt)
+            m = float(d["Open"].iloc[i]) / float(d["Close"].iloc[i - 1])
+            if m > 0 and abs(m - 1) > 0.15:
+                ev.append((dt, nice_of(1 / m)))
+        if ev:
+            apply(c, d, ev)
+
     for c, t in tick.items():
         y, d = yp.get(t), krp[c]
-        if y is None or d is None or len(d) < 2:
+        if d is None or len(d) < 2:
+            continue
+        if y is None or len(y) < 30:
+            by_open(c, d)
             continue
         yc = y["Close"].copy()
         yc.index = (yc.index.tz_localize(None) if yc.index.tz is not None else yc.index).normalize()
@@ -360,21 +417,26 @@ def kr_adjust(kr: list[dict], krp: dict[str, pd.DataFrame]) -> None:
                 continue
             jump = float(np.exp(np.median(lr[i:i + 5]) - np.median(lr[max(0, i - 5):i])))
             adj = (1 + r) * jump - 1          # 고친 뒤 그날 등락
-            if abs(jump - 1) > 0.15 and abs(adj) <= 0.32:
+            # 보통은 고친 뒤 등락이 가격제한폭(±30%) 안이어야 한다. 다만 감자·병합으로 거래정지됐다가 재상장한 날은
+            # 시초가를 경매로 정해(기준가의 50~200%) 그날 등락이 30%를 넘을 수 있다(예: 루멘스바이오스 5:1 감자 뒤 +57%)
+            lim = (-0.55, 1.05) if halted(d, dt) else (-0.32, 0.32)
+            if abs(jump - 1) > 0.15 and lim[0] <= adj <= lim[1]:
                 # 병합 4:1, 무증 1:1처럼 딱 떨어지는 비율에 2% 안으로 가까우면 그 값을 쓴다
-                nice = float(Fraction(1 / jump).limit_denominator(20))
-                if nice > 0 and abs(nice * jump - 1) < 0.02:
-                    jump = 1 / nice
-                events.append((dt, jump))
-        if not events:
-            continue
-        f = pd.Series(1.0, index=d.index)
-        for dt, sv in events:
-            f[f.index < dt] /= sv          # 이전 가격 × (이전 비율 ÷ 이후 비율)
-        for col in ("Open", "High", "Low", "Close"):
-            d[col] = d[col] * f
-        fixed.append(f"{c}({', '.join(dt.strftime('%m/%d') + f' ×{1/sv:.3g}' for dt, sv in events)})")
+                events.append((dt, nice_of(jump)))
+            elif abs(jump - 1) <= 0.15 and not halted(d, dt) and fix_glitch(c, d, yc, dt):
+                pass
+            else:
+                # 앞에서 고친 날 덕분에 이미 정상이 됐으면 빼고, 31~35%는 기준가 조정(배당락 등)으로 흔하니 그보다 큰 것만 남긴다
+                j = d.index.get_loc(dt)
+                cur = float(d["Close"].iloc[j] / d["Close"].iloc[j - 1] - 1)
+                if abs(cur) > 0.35:
+                    odd.append(f"{c}({dt:%m/%d} {cur:+.0%})")
+        if events:
+            apply(c, d, events)
     log.info("수정주가 반영 %d종목: %s", len(fixed), " ".join(fixed[:40]) + (" …" if len(fixed) > 40 else ""))
+    if odd:
+        log.info("하루 35%%를 넘게 움직였지만 Yahoo로도 권리 변동·오류가 확인되지 않아 그대로 둔 날(재상장·정리매매·신규상장 등) %d건: %s",
+                 len(odd), " ".join(odd[:40]) + (" …" if len(odd) > 40 else ""))
 
 
 def naver_us_fill(us: list[dict], px: dict[str, pd.DataFrame], days: int = 20) -> None:
