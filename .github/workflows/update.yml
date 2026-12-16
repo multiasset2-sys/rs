@@ -5,6 +5,9 @@ on:
     # 하루 한 번, 한국 장 마감 후 16:05 KST(월~금)에 한국·미국 모두 종가 기준으로 다시 계산한다.
     # 한국은 그날 종가, 미국은 전날 밤 종가. GitHub 예약 시각은 UTC(한국 시간 −9시간)이고 늦어질 수 있다.
     - cron: "5 7 * * 1-5"
+    # 예비 예약 17:05 KST(월~금): GitHub 예약이 빠지거나 늦는 날을 대비한다. 노트북이 꺼져 있어도 돈다.
+    # 오늘 16시 이후 성공했거나 돌고 있는 갱신이 있으면 아무것도 하지 않고 끝난다(아래 check 작업).
+    - cron: "5 8 * * 1-5"
     # 매주 토요일 09:00 KST: 상장폐지·신규상장·S&P500 편입·편출을 반영해 종목 목록을 갱신한 뒤 사이트를 다시 만든다
     - cron: "0 0 * * 6"
   # 텔레그램 정리 묶음이나 종목정리 묶음(종목 추가, 글 수정)을 올렸을 때 사이트를 다시 만든다. 주가는 한국만 다시 계산한다.
@@ -21,6 +24,7 @@ on:
         default: full
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -30,7 +34,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 예비 예약일 때만 따진다: 오늘 16:00 KST 이후 다른 갱신이 성공했거나 아직 돌고 있으면 건너뛴다
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.c.outputs.go }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BACKUP: ${{ github.event_name == 'schedule' && github.event.schedule == '5 8 * * 1-5' }}
+        run: |
+          if [ "$BACKUP" != "true" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since="$(TZ=Asia/Seoul date +%Y-%m-%d)T07:00:00Z"   # 오늘 16:00 KST
+          n=$(gh run list --workflow update.yml -L 30 --json databaseId,status,conclusion,createdAt \
+            --jq "[.[] | select(.databaseId != ${{ github.run_id }} and .createdAt >= \"$since\" and (.conclusion == \"success\" or .status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"pending\"))] | length")
+          echo "오늘 16시 이후 다른 갱신: ${n}건"
+          if [ "$n" -gt 0 ]; then echo "go=false" >> "$GITHUB_OUTPUT"; echo "이미 반영돼 예비 실행은 건너뜁니다"; else echo "go=true" >> "$GITHUB_OUTPUT"; fi
+
   build:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
