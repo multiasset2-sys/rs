@@ -2,12 +2,13 @@ name: RS 대시보드 갱신
 
 on:
   schedule:
-    # 하루 한 번, 한국 장 마감 후 16:05 KST(월~금)에 한국·미국 모두 종가 기준으로 다시 계산한다.
+    # 하루 한 번, 한국 장 마감 후 16:17 KST(월~금)에 한국·미국 모두 종가 기준으로 다시 계산한다.
     # 한국은 그날 종가, 미국은 전날 밤 종가. GitHub 예약 시각은 UTC(한국 시간 −9시간)이고 늦어질 수 있다.
-    - cron: "5 7 * * 1-5"
-    # 예비 예약 17:05 KST(월~금): GitHub 예약이 빠지거나 늦는 날을 대비한다. 노트북이 꺼져 있어도 돈다.
+    # 정각·5분처럼 예약이 몰리는 시각은 GitHub가 몇 시간씩 미루는 일이 잦아 덜 붐비는 분(17분, 41분)을 쓴다
+    - cron: "17 7 * * 1-5"
+    # 예비 예약 17:41 KST(월~금): GitHub 예약이 빠지거나 늦는 날을 대비한다. 노트북이 꺼져 있어도 돈다.
     # 오늘 16시 이후 성공했거나 돌고 있는 갱신이 있으면 아무것도 하지 않고 끝난다(아래 check 작업).
-    - cron: "5 8 * * 1-5"
+    - cron: "41 8 * * 1-5"
     # 매주 토요일 09:00 KST: 상장폐지·신규상장·S&P500 편입·편출을 반영해 종목 목록을 갱신한 뒤 사이트를 다시 만든다
     - cron: "0 0 * * 6"
   # 텔레그램 정리 묶음이나 종목정리 묶음(종목 추가, 글 수정)을 올렸을 때 사이트를 다시 만든다. 주가는 한국만 다시 계산한다.
@@ -45,10 +46,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BACKUP: ${{ github.event_name == 'schedule' && github.event.schedule == '5 8 * * 1-5' }}
+          BACKUP: ${{ github.event_name == 'schedule' && github.event.schedule == '41 8 * * 1-5' }}
         run: |
           if [ "$BACKUP" != "true" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          since="$(TZ=Asia/Seoul date +%Y-%m-%d)T07:00:00Z"   # 오늘 16:00 KST
+          since="$(date -u -d '-7 hours' +%Y-%m-%d)T07:00:00Z"   # 가장 최근의 16:00 KST(예약이 밤을 넘겨 늦게 돌아도 그날 기준)
           n=$(gh run list --workflow update.yml -L 30 --json databaseId,status,conclusion,createdAt \
             --jq "[.[] | select(.databaseId != ${{ github.run_id }} and .createdAt >= \"$since\" and (.conclusion == \"success\" or .status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"pending\"))] | length")
           echo "오늘 16시 이후 다른 갱신: ${n}건"
@@ -128,7 +129,7 @@ jobs:
 
       # 공개 저장소는 60일간 커밋이 없으면 예약 실행이 꺼진다. 매주 월요일 오후 실행 때 작은 커밋을 남긴다.
       - name: 예약 실행 유지
-        if: github.event_name == 'schedule' && github.event.schedule == '5 7 * * 1-5'
+        if: github.event_name == 'schedule' && github.event.schedule == '17 7 * * 1-5'
         run: |
           [ "$(date +%u)" = 1 ] || exit 0
           date '+%Y-%m-%d %H:%M %Z' > last_update.txt
