@@ -603,15 +603,10 @@ def _ret_at(c: np.ndarray, lag: int, n: int) -> float | None:
     return c[i] / c[j] - 1 if j >= 0 and c[j] > 0 else None
 
 
-def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
-    """members: (업종명, 종목 종가, 기준 지수 종가). 반환 {"d": 시점 날짜, "g": {업종: {"n": 종목 수, "p": [[장기, 단기], ...]}}}
-    업종명이 빈 종목은 순위 점수 계산에만 쓰고 묶음에는 넣지 않는다(테마 지도: 테마 없는 종목도 같은 시장 순위에 넣는다)."""
-    if not members:
-        return {}
-    data = [(sec, c[c > 0].to_numpy(float), b.to_numpy(float)) for sec, c, b in members]
-    ref = members[0][2]
-    out_pts: dict[str, list] = {}
-    for lag in MAP_LAGS:
+def _map_pts(data: list, lags) -> dict[str, dict[int, list]]:
+    """업종(테마)별 [장기, 단기] 점수 평균을 lag(며칠 전)마다 계산한다. 반환 {업종: {lag: [장기, 단기]}}"""
+    out_pts: dict[str, dict] = {}
+    for lag in lags:
         sc = {}
         for k, n in MAP_PERIODS:
             vals = []
@@ -636,6 +631,21 @@ def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
                 acc.setdefault(sec, []).append((l_, s_))
         for sec, v in acc.items():
             out_pts.setdefault(sec, {})[lag] = [round(sum(x for x, _ in v) / len(v), 1), round(sum(y for _, y in v) / len(v), 1)]
+    return out_pts
+
+
+def _map_data(members):
+    return [(sec, c[c > 0].to_numpy(float), b.to_numpy(float)) for sec, c, b in members]
+
+
+def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
+    """members: (업종명, 종목 종가, 기준 지수 종가). 반환 {"d": 시점 날짜, "g": {업종: {"n": 종목 수, "p": [[장기, 단기], ...]}}}
+    업종명이 빈 종목은 순위 점수 계산에만 쓰고 묶음에는 넣지 않는다(테마 지도: 테마 없는 종목도 같은 시장 순위에 넣는다)."""
+    if not members:
+        return {}
+    data = _map_data(members)
+    ref = members[0][2]
+    out_pts = _map_pts(data, MAP_LAGS)
     count: dict[str, int] = {}
     for sec, _, _ in data:
         if sec:
@@ -643,6 +653,63 @@ def sector_map(members: list[tuple[str, pd.Series, pd.Series]]) -> dict:
     groups = {sec: {"n": count[sec], "p": [pts.get(l) for l in MAP_LAGS]} for sec, pts in out_pts.items() if 0 in pts}
     dates = [ref.index[-1 - l].strftime("%m/%d") if len(ref) > l else "" for l in MAP_LAGS]
     return {"d": dates, "g": groups}
+
+
+MV_DAYS = 30      # 날마다 다시 계산하는 최근 거래일 수(12개월 점수에 필요한 주가 기간 안). 그보다 오래된 날은 사이트에 쌓인 기록을 쓴다
+MV_KEEP = 400     # 쌓아 두는 최대 거래일 수
+
+
+def weekly_moves(members: list[tuple[str, pd.Series, pd.Series]], days: int = MV_DAYS) -> dict[str, list]:
+    """날짜마다, 5거래일 전보다 지도에서 오른쪽 위로(장기·단기 점수 모두 상승) 움직인 업종(테마) 목록.
+    반환 {"YYYY-MM-DD": [[이름, 종목 수, 5거래일 전 장기, 단기, 그날 장기, 단기], ...]} (움직인 거리 큰 순)"""
+    if not members:
+        return {}
+    data = _map_data(members)
+    ref = members[0][2]
+    days = min(days, len(ref) - 6)
+    pts = _map_pts(data, range(days + 5))
+    count: dict[str, int] = {}
+    for sec, _, _ in data:
+        if sec:
+            count[sec] = count.get(sec, 0) + 1
+    out = {}
+    for lag in range(days):
+        lst = []
+        for sec, p in pts.items():
+            a, b = p.get(lag + 5), p.get(lag)
+            if a and b and b[0] > a[0] and b[1] > a[1]:
+                lst.append([sec, count.get(sec, 0), a[0], a[1], b[0], b[1]])
+        lst.sort(key=lambda e: -((e[4] - e[2]) ** 2 + (e[5] - e[3]) ** 2))
+        out[ref.index[-1 - lag].strftime("%Y-%m-%d")] = lst
+    return out
+
+
+def previous_moves(key: bytes | None) -> dict:
+    """사이트에 쌓여 있는 1주 상승 순위 기록(chart/_mv.bin)"""
+    if not key:
+        return {}
+    try:
+        r = requests.get(f"{SITE_URL}chart/_mv.bin?t={int(time.time())}", headers=UA, timeout=20)
+        if r.status_code == 404:
+            return {}
+        r.raise_for_status()
+        return json.loads(unseal(key, r.content))
+    except Exception as e:
+        log.warning("사이트의 1주 상승 순위 기록을 읽지 못해 최근 %d거래일만 씁니다: %s", MV_DAYS, e)
+        return {}
+
+
+def merge_moves(old: dict, new: dict) -> dict:
+    """{"sec"|"thm": {시장: {날짜: 목록}}}. 이번에 계산한 날짜는 새 값으로, 나머지는 쌓인 기록을 그대로 둔다"""
+    out = {}
+    for src in ("sec", "thm"):
+        o, n = old.get(src) or {}, new.get(src) or {}
+        out[src] = {}
+        for mk in set(o) | set(n):
+            d = dict(o.get(mk) or {})
+            d.update(n.get(mk) or {})
+            out[src][mk] = {k: d[k] for k in sorted(d)[-MV_KEEP:]}
+    return out
 
 
 SITE_URL = os.environ.get("RS_SITE_URL", "https://multiasset2-sys.github.io/rs/")
@@ -746,15 +813,24 @@ def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
     # 업종 지도(최근 1달 위치). 표에 들어간 종목만 쓴다
     kept = {r["c"] for r in rows}
     ks, kq = idx["^KS11"]["Close"], idx["^KQ11"]["Close"]
-    sec = {"kr": sector_map([(r["s"], krp[r["c"]]["Close"], ks if r["m"] == "KOSPI" else kq)
-                             for r in kr if r["c"] in kept and r.get("s")])}
+    mv: dict = {"sec": {}, "thm": {}}   # 1주 상승 순위(날짜별)
+
+    def smap(src, tid, members):
+        try:
+            mv[src][tid] = weekly_moves(members)
+        except Exception as e:  # 순위 계산 문제로 RS 갱신을 멈추지 않는다
+            log.warning("1주 상승 순위(%s %s)를 만들지 못했습니다: %s", src, tid, e)
+        return sector_map(members)
+
+    sec = {"kr": smap("sec", "kr", [(r["s"], krp[r["c"]]["Close"], ks if r["m"] == "KOSPI" else kq)
+                                    for r in kr if r["c"] in kept and r.get("s")])}
     if prev:
         sec.update(prev[4])
     else:
         sp = idx["^GSPC"]["Close"]
         for tid, mk in (("spx", "S&P500"), ("usetf", "US ETF")):
-            sec[tid] = sector_map([(r["s"], usp[r["y"]]["Close"], sp) for r in us
-                                   if r["m"] == mk and r["c"] in kept and r.get("s")])
+            sec[tid] = smap("sec", tid, [(r["s"], usp[r["y"]]["Close"], sp) for r in us
+                                         if r["m"] == mk and r["c"] in kept and r.get("s")])
     log.info("업종 지도: " + ", ".join(f"{k} {len(v.get('g', {}))}개" for k, v in sec.items()))
 
     extra = {}
@@ -767,14 +843,14 @@ def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
         load_zones()
         add_subsectors(rows)
         th = {r["c"]: r.get("th") for r in rows}
-        thm["kr"] = sector_map([(th.get(r["c"]), krp[r["c"]]["Close"], ks if r["m"] == "KOSPI" else kq)
-                                for r in kr if r["c"] in kept])
+        thm["kr"] = smap("thm", "kr", [(th.get(r["c"]), krp[r["c"]]["Close"], ks if r["m"] == "KOSPI" else kq)
+                                       for r in kr if r["c"] in kept])
         if prev:
             if prev[5]:
                 thm["spx"] = prev[5]
         else:
-            thm["spx"] = sector_map([(th.get(r["c"]), usp[r["y"]]["Close"], idx["^GSPC"]["Close"]) for r in us
-                                     if r["m"] == "S&P500" and r["c"] in kept])
+            thm["spx"] = smap("thm", "spx", [(th.get(r["c"]), usp[r["y"]]["Close"], idx["^GSPC"]["Close"]) for r in us
+                                            if r["m"] == "S&P500" and r["c"] in kept])
         for k, v in thm.items():
             if v:
                 v["full"] = {r["th"]: r["thf"] for r in rows if r.get("th")}
@@ -782,6 +858,9 @@ def build() -> tuple[dict, dict, dict[str, bytes], dict | None]:
         log.info("테마 지도: " + ", ".join(f"{k} {len(v.get('g', {}))}개" for k, v in thm.items()))
     except Exception as e:  # 테마 지도 문제로 RS 갱신 전체를 멈추지 않는다
         log.warning("테마 지도를 만들지 못했습니다: %s", e)
+    mv = merge_moves(previous_moves(enc_key()), mv)
+    charts["_mv"] = mv   # chart/_mv.bin: RS 현황의 1주 상승 순위 탭이 열 때 받는다
+    log.info("1주 상승 순위: " + ", ".join(f"{s} {k} {len(v)}일" for s, d in mv.items() for k, v in d.items()))
     ind_px = industry_prices(krp, {r["c"]: r["cap"] for r in kr if r.get("cap")})
     log.info("최종 %d개 종목 (오래된 시세 %d개 제외), %.0f초", len(rows), stale, time.time() - t0)
 

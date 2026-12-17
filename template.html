@@ -147,6 +147,29 @@ tr.grp .cnt{text-align:right;font-weight:700;padding-right:12px;font-size:14px}
 .pickTo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;font:inherit;font-size:13px;color:var(--bg);background:var(--ink);border:0;border-radius:18px;padding:7px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @media (prefers-reduced-motion:reduce){.mh .ring{animation:none}}
 #mapSvg .tr text,#tmapSvg .tr text{font-size:10px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.rsv{display:flex;gap:4px;margin:0 0 10px}
+.rsv button{font:inherit;font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:16px;padding:4px 14px;cursor:pointer}
+.rsv button[aria-selected="true"]{color:var(--bg);background:var(--navy);border-color:var(--navy);font-weight:600}
+.mv-days{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0 4px}
+.mv-days button{font:inherit;font-size:12px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;padding:3px 9px;cursor:pointer}
+.mv-days button[aria-pressed="true"]{color:var(--blue);background:var(--chip);border-color:var(--blue);font-weight:700}
+.mv-days select{font:inherit;font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.mv-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-top:6px}
+.mv-col h3{font-size:13px;margin:4px 0 6px}.mv-col h3 span{color:var(--mute);font-weight:400;margin-left:6px}
+.mv-list{max-height:560px;overflow:auto;border-top:1px solid var(--line)}
+.mv-list table{width:100%;min-width:0;border-collapse:collapse;font-size:12.5px}
+.mv-list td{height:auto}
+.mv-list th{position:sticky;top:0;background:var(--head);color:var(--mute);font-weight:500;font-size:11.5px;text-align:right;padding:5px 6px;white-space:nowrap}
+.mv-list td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv-list th:nth-child(2),.mv-list td:nth-child(2){text-align:left}
+.mv-list td:first-child{color:var(--mute)}
+.mv-list td.nm button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;font-weight:600;max-width:190px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.mv-list td.nm button:hover{color:var(--blue);text-decoration:underline}
+.mv-list .up{color:var(--up)}
+.mv-bar{display:inline-block;height:7px;border-radius:4px;background:var(--blue);opacity:.75;vertical-align:middle;margin-left:6px}
+.mv-q{font-size:11px;font-weight:700}
+.mv-st{color:var(--mute)}.mv-st.hot{color:var(--blue);font-weight:700}
+.mv-msg{color:var(--mute);font-size:12.5px;padding:14px 2px}
 .map-info{font-size:12px;color:var(--mute);min-height:20px;margin-top:4px;line-height:1.6}
 .map-info b{color:var(--ink)}
 .thx{font:inherit;font-size:12px;color:var(--blue);background:var(--chip);border:1px solid var(--line);border-radius:4px;padding:1px 8px;margin-left:10px;cursor:pointer}
@@ -387,6 +410,12 @@ body.co-open{overflow:hidden}
       <input id="q" type="search" placeholder="종목명·코드 검색" aria-label="종목 검색">
     </div>
   </div>
+  <div class="rsv" id="rsv" role="tablist" aria-label="지도 보기"><button type="button" role="tab" data-v="map">4사분면 지도</button><button type="button" role="tab" data-v="mv">1주 상승 순위</button></div>
+  <section class="map" id="mv" aria-label="1주 상승 순위" hidden>
+    <div class="map-h"><b>1주 상승 순위</b><span class="map-sub" id="mvSub"></span></div>
+    <div class="mv-days" id="mvDays"></div>
+    <div class="mv-cols" id="mvBody"></div>
+  </section>
   <section class="map" id="map" aria-label="업종 4사분면 지도" hidden>
     <div class="map-h"><b>업종 지도</b><span class="map-sub" id="mapSub"></span><button type="button" class="map-tg" id="mapTg" aria-expanded="true">접기</button></div>
     <div id="mapBody"><svg id="mapSvg" role="img" aria-label="업종별 장기·단기 RS 점수 지도"></svg><div class="map-info" id="mapInfo"></div></div>
@@ -558,7 +587,7 @@ const setHH=()=>{document.getElementById('t').style.setProperty('--hh',document.
   // 표 상자를 탭 아래 남은 화면 높이에 딱 맞춘다(너무 낮은 화면에서는 최소 420px)
   const sc=document.querySelector('.scroll'),top=sc.getBoundingClientRect().top+scrollY,mp=document.getElementById('map');
   // 지도가 펼쳐져 있으면 표 상자는 화면 높이(페이지를 내리면 표가 화면을 채운다)
-  sc.style.setProperty('--boxh',Math.max(420,(!mp.hidden&&st.get('rs-map')!=='0'?innerHeight-16:innerHeight-top-14))+'px')};
+  sc.style.setProperty('--boxh',Math.max(420,((!mp.hidden&&st.get('rs-map')!=='0')||!document.getElementById('mv').hidden?innerHeight-16:innerHeight-top-14))+'px')};
 // ---------------------------------------------------------------- 업종 지도
 const QN=['주도','개선','약화','부진'],QC=['var(--blue)','var(--g)','var(--amber)','var(--r)'];
 const quad=(x,y)=>y>=50?(x>=50?0:1):(x>=50?2:3);
@@ -566,7 +595,42 @@ const quad=(x,y)=>y>=50?(x>=50?0:1):(x>=50?2:3);
 const RSMAPS=[{id:'map',src:'sec',what:'업종',st:'rs-map',sel:null},{id:'tmap',src:'thm',what:'테마',st:'rs-tmap',sel:null}];
 let thSel='',pick=null; // pick: 표에서 누른 종목 코드. 두 지도에서 그 업종·테마 점을 강조한다
 const $m=(o,k)=>document.getElementById(o.id+k);
-function drawMap(){RSMAPS.forEach(drawOne)}
+function drawMap(){
+  const mv=rsView==='mv';
+  document.querySelectorAll('#rsv button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===rsView)));
+  if(mv){RSMAPS.forEach(o=>{document.getElementById(o.id).hidden=true});drawMv()}
+  else{document.getElementById('mv').hidden=true;RSMAPS.forEach(drawOne)}
+}
+// ---------------------------------------------------------------- 1주 상승 순위
+// 날짜마다 5거래일 전보다 지도에서 오른쪽 위로(장기·단기 점수 모두 상승) 움직인 업종·테마를 움직인 거리 순으로. 기록은 날마다 쌓인다(chart/_mv.bin)
+let rsView=st.get('rs-view')==='mv'?'mv':'map',mvDay=null,mvData=null,mvErr=false;
+const WD='일월화수목금토',mvLab=d=>`${d.slice(5,7)}/${d.slice(8,10)}(${WD[new Date(d+'T00:00:00').getDay()]})`;
+function drawMv(){
+  const box=document.getElementById('mv'),body=document.getElementById('mvBody'),days=document.getElementById('mvDays');box.hidden=false;
+  document.getElementById('mvSub').textContent=`최근 5거래일 동안 4사분면 지도에서 오른쪽 위로(장기·단기 점수 모두 상승) 움직인 ${tab==='usetf'?'업종':'업종·테마'}, 움직인 거리 순 · 날마다 쌓임`;
+  if(!mvData){days.innerHTML='';body.innerHTML=`<div class="mv-msg">${mvErr?'순위 기록을 불러오지 못했습니다. 다음 갱신 뒤에 생깁니다.':'불러오는 중…'}</div>`;
+    if(!mvErr)loadChart('_mv').then(d=>{mvData=d;if(rsView==='mv')drawMv()}).catch(()=>{mvErr=true;if(rsView==='mv')drawMv()});return}
+  const srcs=[['sec','업종'],['thm','테마']].filter(([s])=>mvData[s]&&mvData[s][tab]&&Object.keys(mvData[s][tab]).length);
+  const dates=[...new Set(srcs.flatMap(([s])=>Object.keys(mvData[s][tab])))].sort().reverse();
+  if(!dates.length){days.innerHTML='';body.innerHTML='<div class="mv-msg">이 시장은 아직 순위 기록이 없습니다.</div>';return}
+  if(!mvDay||!dates.includes(mvDay))mvDay=dates[0];
+  const chips=dates.slice(0,10);
+  days.innerHTML=chips.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===mvDay}">${mvLab(d)}</button>`).join('')+
+    (dates.length>10?`<select id="mvOld" aria-label="이전 날짜"><option value="">이전 날짜 (${dates.length}일 쌓임)</option>${dates.slice(10).map(d=>`<option value="${d}"${d===mvDay?' selected':''}>${d.slice(2).replace(/-/g,'.')} (${WD[new Date(d+'T00:00:00').getDay()]})</option>`).join('')}</select>`:'');
+  body.innerHTML=srcs.map(([s,what])=>{
+    const H=mvData[s][tab],ds=Object.keys(H).sort(),minN=s==='thm'?(tab==='kr'?5:3):tab==='usetf'?1:3;
+    const list=(H[mvDay]||[]).filter(e=>e[1]>=minN),full=n=>(DATA.thm&&DATA.thm[tab]&&DATA.thm[tab].full&&DATA.thm[tab].full[n])||n;
+    // 연속: 이 날까지 며칠 연속으로 목록에 들었는지
+    const at=ds.indexOf(mvDay),sets=new Map();const inDay=(i,n)=>{if(!sets.has(i))sets.set(i,new Set((H[ds[i]]||[]).map(e=>e[0])));return sets.get(i).has(n)};
+    const streak=n=>{let k=0;for(let i=at;i>=0&&inDay(i,n);i--)k++;return k};
+    const mx=Math.max(1,...list.map(e=>Math.hypot(e[4]-e[2],e[5]-e[3])));
+    const rows=list.map((e,i)=>{const [n,c,x0,y0,x1,y1]=e,dx=x1-x0,dy=y1-y0,str=Math.hypot(dx,dy),q=quad(x1,y1),q0=quad(x0,y0),k=streak(n);
+      return `<tr><td>${i+1}</td><td class="nm"><button type="button" data-src="${s}" data-n="${esc(n)}" title="${esc(s==='thm'?full(n):n)} · 표에서 이 ${what}만 보기">${esc(n)}</button></td><td>${c}</td>`+
+        `<td>${Math.round(x0)}→${Math.round(x1)} <span class="up">+${dx.toFixed(1)}</span></td><td>${Math.round(y0)}→${Math.round(y1)} <span class="up">+${dy.toFixed(1)}</span></td>`+
+        `<td>${str.toFixed(1)}<span class="mv-bar" style="width:${Math.max(3,Math.round(str/mx*48))}px"></span></td>`+
+        `<td><span class="mv-q" style="color:${QC[q]}">${q!==q0?`<span style="color:${QC[q0]};font-weight:400">${QN[q0]}→</span>`:''}${QN[q]}</span></td><td class="mv-st${k>=3?' hot':''}">${k}일째</td></tr>`}).join('');
+    return `<div class="mv-col"><h3>${what}<span>${list.length}개 · ${mvLab(mvDay)} 기준, 5거래일 전 대비</span></h3><div class="mv-list">${rows?`<table><thead><tr><th>순위</th><th>${what}</th><th>종목</th><th>장기</th><th>단기</th><th>강도</th><th>지금</th><th>연속</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="mv-msg">이날 오른쪽 위로 움직인 ${what}가 없습니다.</div>`}</div></div>`}).join('');
+}
 // 표에서 종목을 누르면 지도에서 그 종목의 업종·테마 점을 강조한다. 같은 종목을 다시 누르면 끈다
 let pickT;
 function pickRow(tr,keep){
@@ -1148,6 +1212,13 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
     $m(o,'Info').addEventListener('click',e=>{if(e.target.id!==o.id+'Filter'||!o.sel)return;setF(o.sel);body();
       document.querySelector('.scroll').scrollIntoView({behavior:'smooth',block:'start'})});
   }
+  document.getElementById('rsv').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===rsView)return;rsView=b.dataset.v;st.set('rs-view',rsView);drawMap();setHH()});
+  const mvBox=document.getElementById('mv');
+  mvBox.addEventListener('click',e=>{const d=e.target.closest('button[data-d]');if(d){mvDay=d.dataset.d;drawMv();return}
+    const b=e.target.closest('button[data-src]');if(!b)return;
+    if(b.dataset.src==='thm'){thSel=b.dataset.n}else{secSel=b.dataset.n;secOpts()}
+    body();document.querySelector('.scroll').scrollIntoView({behavior:'smooth',block:'start'})});
+  mvBox.addEventListener('change',e=>{if(e.target.id==='mvOld'&&e.target.value){mvDay=e.target.value;drawMv()}});
   const thead=document.getElementById('th');
   thead.addEventListener('click',e=>{const th=e.target.closest('th.s');if(th)sortBy(th.dataset.k)});
   thead.addEventListener('keydown',e=>{const th=e.target.closest('th.s');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th.dataset.k)}});
