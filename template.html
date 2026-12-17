@@ -1235,7 +1235,8 @@ if(!DATA||!DATA.rows||!DATA.rows.length){
   const mvBox=document.getElementById('mv');
   mvBox.addEventListener('click',e=>{const d=e.target.closest('button[data-d]');if(d){mvDay=d.dataset.d;drawMv();return}
     const b=e.target.closest('button[data-src]');if(!b)return;
-    if(b.dataset.src==='thm'){thSel=b.dataset.n}else{secSel=b.dataset.n;secOpts()}
+    // 업종과 테마 중 마지막에 누른 것 하나로만 거른다. 같은 이름을 다시 누르면 거르기를 푼다
+    const n=b.dataset.n;if(b.dataset.src==='thm'){thSel=thSel===n?'':n;secSel=''}else{secSel=secSel===n?'':n;thSel=''}secOpts();
     body();document.querySelector('.scroll').scrollIntoView({behavior:'smooth',block:'start'})});
   mvBox.addEventListener('change',e=>{if(e.target.id==='mvOld'&&e.target.value){mvDay=e.target.value;drawMv()}});
   const thead=document.getElementById('th');
