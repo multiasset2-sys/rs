@@ -844,13 +844,25 @@ async function openInd(slug){
     body.innerHTML='<p class="ind-hint">위에서 업종을 누르면 그 업종의 기업 지도가 아래에 펼쳐집니다. 지도에서 기업을 누르면 종목 분석이 팝업으로 뜹니다. 같은 업종을 다시 누르면 접힙니다.</p>';return}
   indSel=slug;indMap=null;drawItabs();setHash('ind/'+slug);
   const it=L.find(i=>i.slug===slug);
-  body.innerHTML=`<div class="ind-h"><b>${esc(it.name)}</b><span>${it.n}곳 · 서술형 분석 ${it.a}곳 · 기업을 누르면 종목 분석</span><button type="button" class="map-tg" id="indClose">접기</button></div><div class="msg">지도 불러오는 중…</div>`;
+  body.innerHTML=`<div class="ind-h"><b>${esc(it.name)}</b><span>${it.n}곳 · 서술형 분석 ${it.a}곳 · 기업을 누르면 종목 분석 · 이름 옆 표시는 RS 현황 국면(주도·개선·중립·약화·부진)</span><button type="button" class="map-tg" id="indClose">접기</button></div><div class="msg">지도 불러오는 중…</div>`;
   try{
     const m=await loadInd(slug);if(indSel!==slug)return;indMap=m;
     const f=document.createElement('iframe');f.id='indFrame';f.title=it.name;
-    f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');f.srcdoc=m.html;
+    f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');f.srcdoc=m.html+indPhase(m);
     body.querySelector('.msg').replaceWith(f);
   }catch(_){if(indSel===slug){const g=body.querySelector('.msg');if(g)g.textContent='지도를 불러오지 못했습니다.'}}
+}
+// 지도 안 기업 칩과 표의 기업 이름 옆에 RS 현황 국면(주도·개선·중립·약화·부진)을 붙인다. 지도는 필터를 바꿀 때마다 다시 그려지므로 그때마다 다시 붙인다
+function indPhase(m){
+  const PH={};for(const c of m.cos||[]){const r=rowOf(c);if(r&&r.ph)PH[c.id]=r.ph}
+  return `<style>.rsph{font-style:normal;font-weight:700;font-size:11.5px;padding:1px 5px;border-radius:3px;white-space:nowrap;line-height:1.3;margin-left:4px}
+.rsph.p0{color:#2a5bd7;background:rgba(42,91,215,.13)}.rsph.p1{color:#2f8f5b;background:rgba(47,143,91,.13)}.rsph.p2{color:#80868f;background:rgba(128,134,143,.14)}
+.rsph.p3{color:#b7791f;background:rgba(183,121,31,.14)}.rsph.p4{color:#d9534f;background:rgba(217,83,79,.13)}</style>
+<script>(()=>{const PH=${JSON.stringify(PH).replace(/</g,'\\u003c')},K={'주도':0,'개선':1,'중립':2,'약화':3,'부진':4};
+const put=()=>{for(const b of document.querySelectorAll('button[data-id]')){const p=PH[b.dataset.id];if(!p||b.querySelector('.rsph'))continue;
+  const s=document.createElement('b');s.className='rsph p'+K[p];s.textContent=p;s.title='RS 현황 국면';b.insertBefore(s,b.querySelector('i'))}};
+const go=()=>{put();new MutationObserver(put).observe(document.body,{childList:true,subtree:true})};
+document.body?go():addEventListener('DOMContentLoaded',go)})()<\/script>`;
 }
 addEventListener('message',e=>{const d=e.data,f=document.getElementById('indFrame');if(!d||!d.rsind||!f||e.source!==f.contentWindow)return;
   if(d.h){const h=Math.max(480,d.h);if(Math.abs(h-f.offsetHeight)>2)f.style.height=h+'px'}
