@@ -57,6 +57,7 @@ TIMEOUT = 15 * 60
 INBOX = APP / "inbox"
 PENDING_FILE = "_pending"  # 정리가 비어 있는 최근 콜(예약 작업이 읽는다. stock_calls.py)
 PENDING_DAYS = 21
+QKEY = "quarter:"      # Yahoo 목록에 오르기 전에 정리한 콜은 주소 대신 "quarter:FY2027 Q1" 로 둔다
 
 
 # ---------------------------------------------------------------- 묶음
@@ -126,13 +127,25 @@ def pending_calls(docs: dict, state: dict) -> list[dict]:
     for s in docs.get("stocks", []):
         notes = docs.get(f"callnotes:{s['symbol']}") or {}
         for c in (state.get(f"snapshot:{s['symbol']}") or {}).get("calls", []):
-            if c["url"] not in notes and datetime.fromisoformat(c["date"].replace("Z", "+00:00")).timestamp() >= since:
+            if c["url"] not in notes and QKEY + c["quarter"] not in notes and datetime.fromisoformat(c["date"].replace("Z", "+00:00")).timestamp() >= since:
                 out.append({"symbol": s["symbol"], "name": s["name"], "quarter": c["quarter"], "date": c["date"], "url": c["url"]})
     return sorted(out, key=lambda c: c["date"])
 
 
-def collect(state: dict | None = None, key: bytes | None = None) -> tuple[dict[str, bytes], bytes, list[dict]] | None:
-    """(화면 파일 이름 → JSON 바이트, 다음에 이어 쓸 누적 자료 묶음, 정리가 비어 있는 최근 콜). 묶음이나 키가 없으면 None.
+def watch_calls(docs: dict, state: dict) -> list[dict]:
+    """종목마다 이미 아는 콜(분기, 날짜). 예약 작업이 원문 출처에서 이보다 새 콜을 직접 찾는 데 쓴다."""
+    out = []
+    for s in docs.get("stocks", []):
+        known = {c["quarter"]: c["date"] for c in (state.get(f"snapshot:{s['symbol']}") or {}).get("calls", [])}
+        for k, n in (docs.get(f"callnotes:{s['symbol']}") or {}).items():
+            if k.startswith(QKEY) and n.get("date"):
+                known.setdefault(k[len(QKEY):], n["date"])
+        out.append({"symbol": s["symbol"], "name": s["name"], "known": sorted(known.items(), key=lambda x: x[1], reverse=True)[:6]})
+    return out
+
+
+def collect(state: dict | None = None, key: bytes | None = None) -> tuple[dict[str, bytes], bytes, dict] | None:
+    """(화면 파일 이름 → JSON 바이트, 다음에 이어 쓸 누적 자료 묶음, 예약 작업이 읽을 콜 목록). 묶음이나 키가 없으면 None.
     state: 지난 실행의 누적 자료. 없으면 처음 복사해 둔 자료(seed.enc)에서 시작한다."""
     key = key or content_key()
     docs = read_docs(PACK, key)
@@ -156,7 +169,7 @@ def collect(state: dict | None = None, key: bytes | None = None) -> tuple[dict[s
         new_state = {unquote(p.name[:-5]): json.loads(p.read_text(encoding="utf-8")) for p in data.glob("*.json")}
     if LIST_FILE not in files:
         raise RuntimeError("종목 표가 만들어지지 않았습니다")
-    return files, state_blob(new_state, key), pending_calls(docs, new_state)
+    return files, state_blob(new_state, key), {"pending": pending_calls(docs, new_state), "watch": watch_calls(docs, new_state)}
 
 
 # ---------------------------------------------------------------- 고치기
@@ -218,7 +231,7 @@ def main(argv: list[str]) -> None:
             raise SystemExit("묶음(stocks/pack.enc)에 종목이 없습니다")
         files, state, pending = got
         listing = json.loads(files[LIST_FILE])
-        print("정리가 비어 있는 최근 콜:", ", ".join(f"{c['symbol']} {c['quarter']}" for c in pending) or "없음")
+        print("정리가 비어 있는 최근 콜:", ", ".join(f"{c['symbol']} {c['quarter']}" for c in pending["pending"]) or "없음")
         print(f"종목 {len(listing['stocks'])}개 · 상세 {len(files) - 1}개 · 화면 값 {sum(map(len, files.values())) / 1e6:.1f}MB · 누적 자료 {len(state) / 1e6:.1f}MB(암호화)")
         if args:
             out = Path(args[0]); out.mkdir(parents=True, exist_ok=True)
@@ -334,7 +347,10 @@ def ingest(docs: dict) -> int:
             source_url, source_name = str(n.get("sourceUrl", "")), str(n.get("sourceName", ""))[:40]
             if not any(s["symbol"] == symbol for s in _stocks(docs)):
                 raise ValueError("등록되지 않은 종목")
-            if not url.startswith(f"https://finance.yahoo.com/quote/{symbol}/"):
+            early = re.fullmatch(QKEY + r"FY\d{4} Q\d", url) is not None
+            if early:
+                datetime.fromisoformat(str(n["date"]).replace("Z", "+00:00"))
+            elif not url.startswith(f"https://finance.yahoo.com/quote/{symbol}/"):
                 raise ValueError("이 종목의 콜 주소가 아님")
             if not 200 <= len(management) <= 20000 or len(qa) > 20000:
                 raise ValueError("본문 길이가 맞지 않음")
@@ -345,7 +361,8 @@ def ingest(docs: dict) -> int:
                 print("이미 정리가 있어 넣지 않음")
             else:
                 notes[url] = {"management": management, "qa": qa, "updatedAt": _now(),
-                              **({"sourceUrl": source_url} if source_url else {}), "sourceName": source_name or "자동 정리"}
+                              **({"sourceUrl": source_url} if source_url else {}), "sourceName": source_name or "자동 정리",
+                              **({"date": str(n["date"])} if early else {})}
                 added += 1
         except Exception as e:  # 한 건이 잘못돼도 나머지는 넣는다. 종목 이름은 기록에 남기지 않는다
             print(f"넣지 못함({f.name}): {type(e).__name__} {str(e)[:60]}")

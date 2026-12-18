@@ -381,9 +381,20 @@ function surpriseResult(pct: number | null): "beat" | "inline" | "miss" | null {
 async function earnings(snapshot: Snapshot) {
   const notes = await getCallNotes(snapshot.symbol);
   const upcoming = snapshot.estimates.find((e) => e.period === "0q");
-  const sourceNames = new Set(
-    snapshot.calls.flatMap((c) => (notes[c.url] ? [notes[c.url].sourceName ?? "Yahoo Finance"] : [])),
-  );
+  // Yahoo 목록에 오르기 전에 정리한 콜은 "quarter:FY2027 Q1" 로 들어 있다. 목록에 오르면 그 콜에 붙이고, 아직이면 맨 위에 따로 보인다.
+  const noteOf = (c: { url: string; quarter: string }) => notes[c.url] ?? notes[`quarter:${c.quarter}`];
+  const DAY = 86400000;
+  const early = Object.entries(notes)
+    .filter(([k, n]) => k.startsWith("quarter:") && n.date)
+    .map(([k, n]) => ({ title: "", quarter: k.slice(8), date: n.date!, url: n.sourceUrl ?? "" }))
+    .filter(
+      (e) =>
+        !snapshot.calls.some(
+          (c) => c.quarter === e.quarter || Math.abs(Date.parse(c.date) - Date.parse(e.date)) < 10 * DAY,
+        ),
+    );
+  const calls = [...early, ...snapshot.calls].sort((a, b) => b.date.localeCompare(a.date));
+  const sourceNames = new Set(calls.flatMap((c) => (noteOf(c) ? [noteOf(c)!.sourceName ?? "Yahoo Finance"] : [])));
   return {
     epsHistory: snapshot.epsHistory.map((h) => ({
       quarter: fmtPeriod(h.quarter),
@@ -403,8 +414,8 @@ async function earnings(snapshot: Snapshot) {
         : null,
     callSources: sourceNames.size ? [...sourceNames].join(", ") : "Yahoo Finance",
     yahooCallsUrl: `https://finance.yahoo.com/quote/${encodeURIComponent(snapshot.symbol)}/earnings-calls/`,
-    calls: snapshot.calls.map((call) => {
-      const note = notes[call.url];
+    calls: calls.map((call) => {
+      const note = noteOf(call);
       return {
         quarter: call.quarter,
         date: fmtDate(call.date),

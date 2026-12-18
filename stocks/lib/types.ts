@@ -97,5 +97,6 @@ export type CallNote = {
   updatedAt: string;
   sourceUrl?: string; // 정리에 쓴 원문 주소 (없으면 Yahoo Finance의 해당 콜)
   sourceName?: string;
+  date?: string; // Yahoo 목록에 오르기 전에 정리한 콜("quarter:FY2027 Q1" 로 둔 것)의 날짜
 };
 export type CallNotes = Record<string, CallNote>;

@@ -9,6 +9,8 @@
   python stock_calls.py yahoo-finish <폴더>   묶음(stocks/pack.enc)에 바로 넣고 main 에 올린다
 
 어떤 콜이 비어 있는지는 사이트 빌드가 st/_pending.bin 으로 올려 둔다(RS_CALLS_KEY 로 암호화. 종목 목록을 공개하지 않으려는 것).
+같은 파일에 종목마다 이미 아는 콜도 들어 있어서, prepare 가 원문 출처의 목록을 직접 보고 그보다 새 콜을 찾는다
+(새벽에 열린 미국 콜을 그날 아침에 정리하려는 것. 이런 콜은 Yahoo 주소가 아직 없어 "quarter:FY2027 Q1" 로 올린다).
 원문은 stockanalysis.com 의 공개 원문 페이지에서 받는다. 받지 못한 콜은 건너뛰고 다음 실행에서 다시 본다.
 정리 글은 공개 키(telegram/pub.pem)로 암호화하므로 이 작업은 새 글을 넣을 수만 있고 기존 글은 읽지 못한다.
 """
@@ -39,6 +41,8 @@ MIN_TRANSCRIPT = 8000  # 이보다 짧은 원문은 온전하지 않은 것으�
 MAX_CHARS = 20000
 YAHOO_AFTER_DAYS = 3   # 콜이 열린 지 이만큼 지나도 원문 출처에 없으면 이 Mac의 보조 작업이 Yahoo 에서 읽는다
 YAHOO_MAX = 4
+NEW_CALL_DAYS = 7      # 원문 출처에서 직접 찾는 새 콜은 이 안에 열린 것만
+QUIET_DAYS = 60        # 마지막 콜이 이보다 가까운 종목은 새 분기 콜이 있을 수 없으니 목록을 열어 보지 않는다
 EXCHANGES = {"KS": "krx", "KQ": "krx", "T": "tyo"}
 MONTHS = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
 
@@ -110,6 +114,44 @@ def find_transcript(symbol: str, quarter: str, date: str) -> str:
     return SOURCE + hit.group(1)
 
 
+def discover(watch: list[dict], pending: list[dict]) -> tuple[list[dict], list[str]]:
+    """사이트 빌드가 아직 모르는 새 콜을 원문 출처의 목록에서 직접 찾는다. (찾은 콜, 확인하지 못한 종목 안내)"""
+    now, found, notes = datetime.now(timezone.utc), [], []
+    when = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+    waiting = {c["symbol"] for c in pending}
+    for w in watch:
+        known = [(q, when(d)) for q, d in w.get("known", [])]
+        if not known or w["symbol"] in waiting or any((now - d).days < QUIET_DAYS for _, d in known):
+            continue
+        try:
+            page = fetch(listing_url(w["symbol"])).decode("utf-8", "replace")
+        except LookupError:
+            continue
+        except FetchError as e:
+            if e.code != 404:
+                notes.append(f"{w['symbol']}: 새 콜 확인 실패({e})")
+            continue
+        finally:
+            time.sleep(1)
+        # 목록은 최근 것부터다. 맨 위의 분기 실적 콜 하나만 본다("-post-call" 같은 꼬리가 붙은 것은 정규식에 걸리지 않는다)
+        hit = re.search(r'href="(/[^"]*/transcripts/\d+-q(\d)-(\d{4})/)"', page)
+        if not hit:
+            continue
+        quarter = f"FY{hit.group(3)} Q{hit.group(2)}"
+        d = re.search(r"([A-Z][a-z]{2}) (\d{1,2}), (\d{4})", re.sub(r"<[^>]+>", " ", page[hit.end():hit.end() + 1500]))
+        if not d or d.group(1) not in MONTHS:
+            continue
+        listed = datetime(int(d.group(3)), MONTHS[d.group(1)], int(d.group(2)), tzinfo=timezone.utc)
+        if not -2 <= (now - listed).days <= NEW_CALL_DAYS:
+            continue
+        # 분기 표기가 달라도 날짜가 가까우면 이미 아는 콜이다
+        if any(q == quarter or abs((listed - kd).days) <= DATE_SLACK_DAYS for q, kd in known):
+            continue
+        found.append({"symbol": w["symbol"], "name": w["name"], "quarter": quarter, "date": listed.strftime("%Y-%m-%dT00:00:00.000Z"),
+                      "url": f"quarter:{quarter}", "source": SOURCE + hit.group(1)})
+    return found, notes
+
+
 def read_transcript(url: str) -> str:
     """원문 페이지 → '말한 사람(직함)\\n발언' 글."""
     page = fetch(url).decode("utf-8", "replace")
@@ -144,13 +186,17 @@ def prepare() -> None:
     if not key:
         sys.exit("RS_CALLS_KEY 가 없습니다")
     try:
-        pending = json.loads(unseal(key, fetch(f"{SITE}st/_pending.bin?t={int(time.time())}")))["pending"]
+        listed = json.loads(unseal(key, fetch(f"{SITE}st/_pending.bin?t={int(time.time())}")))
     except FetchError as e:
         sys.exit(f"정리할 콜 목록을 받지 못했습니다({e}). 네트워크 허용 목록에 multiasset2-sys.github.io 가 없거나 아직 목록이 올라오지 않았습니다")
     except Exception as e:
         sys.exit(f"정리할 콜 목록을 읽지 못했습니다: {type(e).__name__}")
+    fresh, problems = discover(listed.get("watch", []), listed["pending"])
+    pending = fresh + listed["pending"]   # 방금 열린 콜을 먼저
     if not pending:
         print("SKIP: 새로 정리할 콜이 없습니다")
+        for line in problems:
+            print("확인 못함  " + line)
         return
     out = Path(tempfile.mkdtemp(prefix="rs-calls-"))
     ready, skipped, blocked = [], [], 0
@@ -160,7 +206,7 @@ def prepare() -> None:
             skipped.append(f"{label}: 다음 실행으로 미룸")
             continue
         try:
-            source = find_transcript(call["symbol"], call["quarter"], call["date"])
+            source = call.pop("source", None) or find_transcript(call["symbol"], call["quarter"], call["date"])
             text = read_transcript(source)
         except LookupError as e:
             skipped.append(f"{label}: {e}")
@@ -181,6 +227,8 @@ def prepare() -> None:
         print("  " + line)
     for line in skipped:
         print("건너뜀  " + line)
+    for line in problems:
+        print("확인 못함  " + line)
     if blocked and not ready:
         print("원문 출처 접속이 모두 막혔습니다: 클라우드 환경의 네트워크 허용 목록에 stockanalysis.com 이 있어야 합니다")
 
@@ -291,7 +339,8 @@ def load(out: Path) -> list[dict]:
             continue
         print(f"OK  {d.name}: management {len(management):,}자, qa {len(qa):,}자")
         notes.append({"v": 1, "symbol": meta["symbol"], "url": meta["url"], "quarter": meta["quarter"], "management": management, "qa": qa,
-                      "sourceUrl": meta["sourceUrl"], "sourceName": meta["sourceName"]})
+                      "sourceUrl": meta["sourceUrl"], "sourceName": meta["sourceName"],
+                      **({"date": meta["date"]} if meta["url"].startswith("quarter:") else {})})
     if problems:
         sys.exit("고칠 것:\n  " + "\n  ".join(problems))
     return notes
