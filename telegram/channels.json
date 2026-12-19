@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13",
+  "updatedAt": "2026-12-19",
   "source": "기존 219개 전수 재검증 + 등록 채널·집계 채널 포워딩 출처 크롤링(약 6.3만 게시물) + 증권사 채널 순위 사이트 대조 + username 패턴 검사 → t.me 미리보기로 검증",
   "statusLegend": {
     "active": "공개 미리보기 가능, 최근 90일 내 게시",
@@ -19,7 +19,7 @@
       "previewUrl": "https://t.me/s/KiwoomResearch",
       "status": "active",
       "subscribers": 20000,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -33,7 +33,7 @@
       "previewUrl": "https://t.me/s/kwusa",
       "status": "active",
       "subscribers": 35900,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": "2025-12 잠정중단 후 재개"
     },
     {
@@ -46,8 +46,8 @@
       "url": "https://t.me/kwtok",
       "previewUrl": "https://t.me/s/kwtok",
       "status": "active",
-      "subscribers": 9460,
-      "lastPost": "2026-12-11",
+      "subscribers": 9450,
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -74,8 +74,8 @@
       "url": "https://t.me/kwsmlcp",
       "previewUrl": "https://t.me/s/kwsmlcp",
       "status": "active",
-      "subscribers": 628,
-      "lastPost": "2026-12-11",
+      "subscribers": 630,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -88,8 +88,8 @@
       "url": "https://t.me/hedgecat0301",
       "previewUrl": "https://t.me/s/hedgecat0301",
       "status": "active",
-      "subscribers": 34600,
-      "lastPost": "2026-12-11",
+      "subscribers": 34800,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -102,8 +102,8 @@
       "url": "https://t.me/kiwoom_semibat",
       "previewUrl": "https://t.me/s/kiwoom_semibat",
       "status": "active",
-      "subscribers": 12800,
-      "lastPost": "2026-12-11",
+      "subscribers": 12900,
+      "lastPost": "2026-12-18",
       "note": "팀 채널 PRIME. 권준수 개인 채널 battery_kwon 별도"
     },
     {
@@ -117,7 +117,7 @@
       "previewUrl": "https://t.me/s/kiwoomdisplay",
       "status": "active",
       "subscribers": 2320,
-      "lastPost": "2026-11-30",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -130,8 +130,8 @@
       "url": "https://t.me/huhpharm",
       "previewUrl": "https://t.me/s/huhpharm",
       "status": "active",
-      "subscribers": 24300,
-      "lastPost": "2026-12-13",
+      "subscribers": 24400,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -145,7 +145,7 @@
       "previewUrl": "https://t.me/s/sjpark_sobi",
       "status": "active",
       "subscribers": 2830,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -158,8 +158,8 @@
       "url": "https://t.me/limontage",
       "previewUrl": "https://t.me/s/limontage",
       "status": "active",
-      "subscribers": 3610,
-      "lastPost": "2026-12-07",
+      "subscribers": 3620,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -172,8 +172,8 @@
       "url": "https://t.me/jkimsw",
       "previewUrl": "https://t.me/s/jkimsw",
       "status": "active",
-      "subscribers": 2130,
-      "lastPost": "2026-12-11",
+      "subscribers": 2120,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -187,7 +187,7 @@
       "previewUrl": "https://t.me/s/sms_archive",
       "status": "active",
       "subscribers": 3340,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -200,8 +200,8 @@
       "url": "https://t.me/SDH_construction",
       "previewUrl": "https://t.me/s/SDH_construction",
       "status": "active",
-      "subscribers": 489,
-      "lastPost": "2026-11-30",
+      "subscribers": 491,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -215,7 +215,7 @@
       "previewUrl": "https://t.me/s/yj_research",
       "status": "active",
       "subscribers": 1880,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -228,8 +228,8 @@
       "url": "https://t.me/battery_kwon",
       "previewUrl": "https://t.me/s/battery_kwon",
       "status": "active",
-      "subscribers": 102,
-      "lastPost": "2026-12-11",
+      "subscribers": 113,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -242,8 +242,8 @@
       "url": "https://t.me/consumer_yebin",
       "previewUrl": "https://t.me/s/consumer_yebin",
       "status": "active",
-      "subscribers": 646,
-      "lastPost": "2026-12-08",
+      "subscribers": 657,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -257,7 +257,7 @@
       "previewUrl": "https://t.me/s/HanaResearch",
       "status": "active",
       "subscribers": 25600,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -271,7 +271,7 @@
       "previewUrl": "https://t.me/s/HANAStrategy",
       "status": "active",
       "subscribers": 19200,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -284,8 +284,8 @@
       "url": "https://t.me/HANA_Macro",
       "previewUrl": "https://t.me/s/HANA_Macro",
       "status": "active",
-      "subscribers": 4490,
-      "lastPost": "2026-12-11",
+      "subscribers": 4500,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -298,8 +298,8 @@
       "url": "https://t.me/hanabond",
       "previewUrl": "https://t.me/s/hanabond",
       "status": "active",
-      "subscribers": 6100,
-      "lastPost": "2026-12-11",
+      "subscribers": 6110,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -313,7 +313,7 @@
       "previewUrl": "https://t.me/s/hanaglobalbottomup",
       "status": "active",
       "subscribers": 11100,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -327,7 +327,7 @@
       "previewUrl": "https://t.me/s/hanasmallcap",
       "status": "active",
       "subscribers": 15800,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -341,7 +341,7 @@
       "previewUrl": "https://t.me/s/ITforYouFromHana",
       "status": "active",
       "subscribers": 13300,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -354,8 +354,8 @@
       "url": "https://t.me/hanafincial",
       "previewUrl": "https://t.me/s/hanafincial",
       "status": "active",
-      "subscribers": 3030,
-      "lastPost": "2026-12-13",
+      "subscribers": 3040,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -383,7 +383,7 @@
       "previewUrl": "https://t.me/s/globaletfi",
       "status": "active",
       "subscribers": 20700,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -397,7 +397,7 @@
       "previewUrl": "https://t.me/s/HANAchina",
       "status": "active",
       "subscribers": 35400,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -410,8 +410,8 @@
       "url": "https://t.me/HanaResearchTelecom",
       "previewUrl": "https://t.me/s/HanaResearchTelecom",
       "status": "active",
-      "subscribers": 10600,
-      "lastPost": "2026-12-11",
+      "subscribers": 10700,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -424,7 +424,7 @@
       "url": "https://t.me/hanaitmk",
       "previewUrl": "https://t.me/s/hanaitmk",
       "status": "active",
-      "subscribers": 2220,
+      "subscribers": 2230,
       "lastPost": "2026-12-11",
       "note": ""
     },
@@ -438,8 +438,8 @@
       "url": "https://t.me/hana_us_stock",
       "previewUrl": "https://t.me/s/hana_us_stock",
       "status": "active",
-      "subscribers": 12100,
-      "lastPost": "2026-12-13",
+      "subscribers": 12200,
+      "lastPost": "2026-12-19",
       "note": "한화→하나 이직"
     },
     {
@@ -452,8 +452,8 @@
       "url": "https://t.me/yskoh1",
       "previewUrl": "https://t.me/s/yskoh1",
       "status": "active",
-      "subscribers": 918,
-      "lastPost": "2026-12-12",
+      "subscribers": 922,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -466,8 +466,8 @@
       "url": "https://t.me/energy_youn",
       "previewUrl": "https://t.me/s/energy_youn",
       "status": "active",
-      "subscribers": 11100,
-      "lastPost": "2026-12-13",
+      "subscribers": 11200,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -480,8 +480,8 @@
       "url": "https://t.me/hanabuild",
       "previewUrl": "https://t.me/s/hanabuild",
       "status": "active",
-      "subscribers": 3310,
-      "lastPost": "2026-12-11",
+      "subscribers": 3320,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -494,8 +494,8 @@
       "url": "https://t.me/hanaallocation",
       "previewUrl": "https://t.me/s/hanaallocation",
       "status": "active",
-      "subscribers": 3410,
-      "lastPost": "2026-12-11",
+      "subscribers": 3420,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -508,8 +508,8 @@
       "url": "https://t.me/internetgameLJH",
       "previewUrl": "https://t.me/s/internetgameLJH",
       "status": "active",
-      "subscribers": 4670,
-      "lastPost": "2026-12-13",
+      "subscribers": 4710,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -523,7 +523,7 @@
       "previewUrl": "https://t.me/s/dha_t",
       "status": "active",
       "subscribers": 1500,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -536,8 +536,8 @@
       "url": "https://t.me/deandatbond",
       "previewUrl": "https://t.me/s/deandatbond",
       "status": "active",
-      "subscribers": 7120,
-      "lastPost": "2026-12-13",
+      "subscribers": 7470,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -564,8 +564,8 @@
       "url": "https://t.me/hana_globaletf",
       "previewUrl": "https://t.me/s/hana_globaletf",
       "status": "active",
-      "subscribers": 67,
-      "lastPost": "2026-12-03",
+      "subscribers": 76,
+      "lastPost": "2026-12-14",
       "note": ""
     },
     {
@@ -579,7 +579,7 @@
       "previewUrl": "https://t.me/s/meritz_research",
       "status": "active",
       "subscribers": 27700,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -592,8 +592,8 @@
       "url": "https://t.me/Meritz_strategy",
       "previewUrl": "https://t.me/s/Meritz_strategy",
       "status": "active",
-      "subscribers": 12100,
-      "lastPost": "2026-12-10",
+      "subscribers": 12000,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -606,8 +606,8 @@
       "url": "https://t.me/merITz_tech",
       "previewUrl": "https://t.me/s/merITz_tech",
       "status": "active",
-      "subscribers": 25000,
-      "lastPost": "2026-12-13",
+      "subscribers": 25100,
+      "lastPost": "2026-12-18",
       "note": "구 초대링크 joinchat/AAAAAEHVZ0vmgOybQJcZfw 와 동일 채널"
     },
     {
@@ -621,7 +621,7 @@
       "previewUrl": "https://t.me/s/stephenlee_meritz",
       "status": "active",
       "subscribers": 4710,
-      "lastPost": "2026-12-10",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -635,7 +635,7 @@
       "previewUrl": "https://t.me/s/china_kis",
       "status": "active",
       "subscribers": 10700,
-      "lastPost": "2026-12-10",
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -649,7 +649,7 @@
       "previewUrl": "https://t.me/s/meritztelco",
       "status": "active",
       "subscribers": 3650,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -663,7 +663,7 @@
       "previewUrl": "https://t.me/s/meritz_fnb",
       "status": "active",
       "subscribers": 4680,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -677,7 +677,7 @@
       "previewUrl": "https://t.me/s/joonsungkim",
       "status": "active",
       "subscribers": 11500,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -690,8 +690,8 @@
       "url": "https://t.me/petrochem_wooho",
       "previewUrl": "https://t.me/s/petrochem_wooho",
       "status": "active",
-      "subscribers": 6640,
-      "lastPost": "2026-12-12",
+      "subscribers": 6630,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -705,7 +705,7 @@
       "previewUrl": "https://t.me/s/meritzmoon",
       "status": "active",
       "subscribers": 1400,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -718,8 +718,8 @@
       "url": "https://t.me/meritzbae",
       "previewUrl": "https://t.me/s/meritzbae",
       "status": "active",
-      "subscribers": 1220,
-      "lastPost": "2026-12-12",
+      "subscribers": 1230,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -732,7 +732,7 @@
       "url": "https://t.me/soowook_hwang",
       "previewUrl": "https://t.me/s/soowook_hwang",
       "status": "active",
-      "subscribers": 2660,
+      "subscribers": 2650,
       "lastPost": "2026-11-30",
       "note": ""
     },
@@ -817,7 +817,7 @@
       "previewUrl": "https://t.me/s/bondasset",
       "status": "active",
       "subscribers": 2580,
-      "lastPost": "2026-12-10",
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -831,7 +831,7 @@
       "previewUrl": "https://t.me/s/meritz_likecho",
       "status": "active",
       "subscribers": 1170,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -858,8 +858,8 @@
       "url": "https://t.me/eqmirae",
       "previewUrl": "https://t.me/s/eqmirae",
       "status": "active",
-      "subscribers": 22800,
-      "lastPost": "2026-12-12",
+      "subscribers": 22700,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -873,7 +873,7 @@
       "previewUrl": "https://t.me/s/miraebond",
       "status": "active",
       "subscribers": 6150,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -887,7 +887,7 @@
       "previewUrl": "https://t.me/s/globalmktinsight",
       "status": "active",
       "subscribers": 18300,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -900,8 +900,8 @@
       "url": "https://t.me/ehdwl",
       "previewUrl": "https://t.me/s/ehdwl",
       "status": "active",
-      "subscribers": 32299,
-      "lastPost": "2026-12-12",
+      "subscribers": 32400,
+      "lastPost": "2026-12-19",
       "note": "채널명 사제콩이_서상영"
     },
     {
@@ -914,8 +914,8 @@
       "url": "https://t.me/chinadagudong",
       "previewUrl": "https://t.me/s/chinadagudong",
       "status": "active",
-      "subscribers": 7510,
-      "lastPost": "2026-12-11",
+      "subscribers": 7520,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -929,7 +929,7 @@
       "previewUrl": "https://t.me/s/qooowooo",
       "status": "active",
       "subscribers": 6720,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -943,7 +943,7 @@
       "previewUrl": "https://t.me/s/globalmedtech",
       "status": "active",
       "subscribers": 12000,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -956,7 +956,7 @@
       "url": "https://t.me/mdkimsoojin",
       "previewUrl": "https://t.me/s/mdkimsoojin",
       "status": "dormant",
-      "subscribers": 4810,
+      "subscribers": 4790,
       "lastPost": "2025-07-01",
       "note": ""
     },
@@ -971,7 +971,7 @@
       "previewUrl": "https://t.me/s/cjdbj",
       "status": "active",
       "subscribers": 16400,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -985,7 +985,7 @@
       "previewUrl": "https://t.me/s/miraeoillee",
       "status": "active",
       "subscribers": 7190,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -999,7 +999,7 @@
       "previewUrl": "https://t.me/s/bioksm",
       "status": "active",
       "subscribers": 15100,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -1012,7 +1012,7 @@
       "url": "https://t.me/semirae",
       "previewUrl": "https://t.me/s/semirae",
       "status": "dormant",
-      "subscribers": 11100,
+      "subscribers": 11000,
       "lastPost": "2026-06-24",
       "note": ""
     },
@@ -1027,7 +1027,7 @@
       "previewUrl": "https://t.me/s/mirae_internet",
       "status": "active",
       "subscribers": 8270,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1041,7 +1041,7 @@
       "previewUrl": "https://t.me/s/miraeelec",
       "status": "active",
       "subscribers": 4590,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": "구 junseo_park 삭제"
     },
     {
@@ -1054,8 +1054,8 @@
       "url": "https://t.me/automirae",
       "previewUrl": "https://t.me/s/automirae",
       "status": "active",
-      "subscribers": 1640,
-      "lastPost": "2026-12-08",
+      "subscribers": 1650,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1068,8 +1068,8 @@
       "url": "https://t.me/miraepower",
       "previewUrl": "https://t.me/s/miraepower",
       "status": "active",
-      "subscribers": 1630,
-      "lastPost": "2026-12-11",
+      "subscribers": 1660,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -1083,7 +1083,7 @@
       "previewUrl": "https://t.me/s/miraecyj",
       "status": "active",
       "subscribers": 1040,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1097,7 +1097,7 @@
       "previewUrl": "https://t.me/s/mirae_dm",
       "status": "active",
       "subscribers": 6400,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1124,8 +1124,8 @@
       "url": "https://t.me/GlobalTechMoon",
       "previewUrl": "https://t.me/s/GlobalTechMoon",
       "status": "active",
-      "subscribers": 7110,
-      "lastPost": "2026-12-11",
+      "subscribers": 7130,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1139,7 +1139,7 @@
       "previewUrl": "https://t.me/s/jkc123",
       "status": "active",
       "subscribers": 11400,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1152,7 +1152,7 @@
       "url": "https://t.me/SamsungChina",
       "previewUrl": "https://t.me/s/SamsungChina",
       "status": "dormant",
-      "subscribers": 762,
+      "subscribers": 761,
       "lastPost": "2024-12-17",
       "note": ""
     },
@@ -1166,8 +1166,8 @@
       "url": "https://t.me/samsungchem",
       "previewUrl": "https://t.me/s/samsungchem",
       "status": "active",
-      "subscribers": 7310,
-      "lastPost": "2026-12-11",
+      "subscribers": 7320,
+      "lastPost": "2026-12-18",
       "note": "초대링크 joinchat/AAAAAEb1vxJGQxAj4i6FoA 와 동일 채널"
     },
     {
@@ -1180,8 +1180,8 @@
       "url": "https://t.me/kjleess",
       "previewUrl": "https://t.me/s/kjleess",
       "status": "active",
-      "subscribers": 4059,
-      "lastPost": "2026-12-11",
+      "subscribers": 4090,
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -1194,7 +1194,7 @@
       "url": "https://t.me/samsungpe",
       "previewUrl": "https://t.me/s/samsungpe",
       "status": "active",
-      "subscribers": 3790,
+      "subscribers": 3780,
       "lastPost": "2026-10-20",
       "note": ""
     },
@@ -1208,7 +1208,7 @@
       "url": "https://t.me/ss_transportation",
       "previewUrl": "https://t.me/s/ss_transportation",
       "status": "active",
-      "subscribers": 737,
+      "subscribers": 734,
       "lastPost": "2026-10-12",
       "note": ""
     },
@@ -1222,8 +1222,8 @@
       "url": "https://t.me/s_esthermobility",
       "previewUrl": "https://t.me/s/s_esthermobility",
       "status": "active",
-      "subscribers": 8410,
-      "lastPost": "2026-12-09",
+      "subscribers": 8430,
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -1236,8 +1236,8 @@
       "url": "https://t.me/Samsung_Global_AI_SW",
       "previewUrl": "https://t.me/s/Samsung_Global_AI_SW",
       "status": "active",
-      "subscribers": 13400,
-      "lastPost": "2026-12-13",
+      "subscribers": 13500,
+      "lastPost": "2026-12-19",
       "note": "구 samsung_global_sw 삭제"
     },
     {
@@ -1250,8 +1250,8 @@
       "url": "https://t.me/samsung_macro",
       "previewUrl": "https://t.me/s/samsung_macro",
       "status": "active",
-      "subscribers": 8580,
-      "lastPost": "2026-12-11",
+      "subscribers": 8610,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1264,7 +1264,7 @@
       "url": "https://t.me/samsungsrobotics",
       "previewUrl": "https://t.me/s/samsungsrobotics",
       "status": "dormant",
-      "subscribers": 209,
+      "subscribers": 208,
       "lastPost": "2025-08-29",
       "note": ""
     },
@@ -1278,8 +1278,8 @@
       "url": "https://t.me/ss_global_aerospace",
       "previewUrl": "https://t.me/s/ss_global_aerospace",
       "status": "active",
-      "subscribers": 459,
-      "lastPost": "2026-12-08",
+      "subscribers": 458,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1307,7 +1307,7 @@
       "previewUrl": "https://t.me/s/kisthemacro",
       "status": "active",
       "subscribers": 4520,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -1321,7 +1321,7 @@
       "previewUrl": "https://t.me/s/KISemicon",
       "status": "active",
       "subscribers": 15600,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": "채민숙 2026-09 퇴사, 남은 테크팀 운영"
     },
     {
@@ -1334,8 +1334,8 @@
       "url": "https://t.me/kis_midsmall",
       "previewUrl": "https://t.me/s/kis_midsmall",
       "status": "active",
-      "subscribers": 3610,
-      "lastPost": "2026-12-04",
+      "subscribers": 3600,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1349,7 +1349,7 @@
       "previewUrl": "https://t.me/s/koreainvestment_passive",
       "status": "active",
       "subscribers": 4380,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1363,7 +1363,7 @@
       "previewUrl": "https://t.me/s/mk81_koreainvestment",
       "status": "active",
       "subscribers": 17000,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -1377,7 +1377,7 @@
       "previewUrl": "https://t.me/s/strategy_kis",
       "status": "active",
       "subscribers": 10700,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": "구 market_kis 삭제"
     },
     {
@@ -1390,8 +1390,8 @@
       "url": "https://t.me/kis_robotics",
       "previewUrl": "https://t.me/s/kis_robotics",
       "status": "active",
-      "subscribers": 5260,
-      "lastPost": "2026-12-11",
+      "subscribers": 5290,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1405,7 +1405,7 @@
       "previewUrl": "https://t.me/s/autoteamkorea",
       "status": "active",
       "subscribers": 4120,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1419,7 +1419,7 @@
       "previewUrl": "https://t.me/s/TLTE8EU3QIsyMzM1",
       "status": "active",
       "subscribers": 3330,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1432,8 +1432,8 @@
       "url": "https://t.me/G2strategy",
       "previewUrl": "https://t.me/s/G2strategy",
       "status": "active",
-      "subscribers": 17000,
-      "lastPost": "2026-12-13",
+      "subscribers": 17100,
+      "lastPost": "2026-12-19",
       "note": "한화→한투 이직"
     },
     {
@@ -1446,7 +1446,7 @@
       "url": "https://t.me/chinaitev",
       "previewUrl": "https://t.me/s/chinaitev",
       "status": "active",
-      "subscribers": 5160,
+      "subscribers": 5150,
       "lastPost": "2026-12-07",
       "note": ""
     },
@@ -1461,7 +1461,7 @@
       "previewUrl": "https://t.me/s/globalbobo",
       "status": "active",
       "subscribers": 5650,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": "채널명 보글보글"
     },
     {
@@ -1475,7 +1475,7 @@
       "previewUrl": "https://t.me/s/kmj_retailcosmetics",
       "status": "active",
       "subscribers": 9850,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1488,8 +1488,8 @@
       "url": "https://t.me/thetransport",
       "previewUrl": "https://t.me/s/thetransport",
       "status": "active",
-      "subscribers": 5560,
-      "lastPost": "2026-12-13",
+      "subscribers": 5580,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1503,7 +1503,7 @@
       "previewUrl": "https://t.me/s/enc210406",
       "status": "active",
       "subscribers": 9350,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-19",
       "note": "건설은 황현정(kis_con)으로 분리"
     },
     {
@@ -1516,8 +1516,8 @@
       "url": "https://t.me/KIS_ESG",
       "previewUrl": "https://t.me/s/KIS_ESG",
       "status": "active",
-      "subscribers": 1530,
-      "lastPost": "2026-12-13",
+      "subscribers": 1540,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1530,8 +1530,8 @@
       "url": "https://t.me/Semi_Ko",
       "previewUrl": "https://t.me/s/Semi_Ko",
       "status": "active",
-      "subscribers": 2090,
-      "lastPost": "2026-12-10",
+      "subscribers": 2100,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1544,8 +1544,8 @@
       "url": "https://t.me/internet_hy",
       "previewUrl": "https://t.me/s/internet_hy",
       "status": "active",
-      "subscribers": 2690,
-      "lastPost": "2026-12-11",
+      "subscribers": 2680,
+      "lastPost": "2026-12-18",
       "note": "구 초대링크에서 공개 채널로 전환"
     },
     {
@@ -1558,8 +1558,8 @@
       "url": "https://t.me/kis_con",
       "previewUrl": "https://t.me/s/kis_con",
       "status": "active",
-      "subscribers": 147,
-      "lastPost": "2026-12-11",
+      "subscribers": 151,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1572,8 +1572,8 @@
       "url": "https://t.me/KIS_Healthcare",
       "previewUrl": "https://t.me/s/KIS_Healthcare",
       "status": "active",
-      "subscribers": 8600,
-      "lastPost": "2026-12-09",
+      "subscribers": 8590,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1586,8 +1586,8 @@
       "url": "https://t.me/financejeong",
       "previewUrl": "https://t.me/s/financejeong",
       "status": "active",
-      "subscribers": 1480,
-      "lastPost": "2026-12-11",
+      "subscribers": 1490,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -1600,8 +1600,8 @@
       "url": "https://t.me/space_kis",
       "previewUrl": "https://t.me/s/space_kis",
       "status": "active",
-      "subscribers": 149,
-      "lastPost": "2026-12-13",
+      "subscribers": 160,
+      "lastPost": "2026-12-19",
       "note": "채널명 Beyond Earth"
     },
     {
@@ -1628,8 +1628,8 @@
       "url": "https://t.me/kb_smallcap",
       "previewUrl": "https://t.me/s/kb_smallcap",
       "status": "active",
-      "subscribers": 1790,
-      "lastPost": "2026-12-11",
+      "subscribers": 1800,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1642,8 +1642,8 @@
       "url": "https://t.me/egzion",
       "previewUrl": "https://t.me/s/egzion",
       "status": "active",
-      "subscribers": 23000,
-      "lastPost": "2026-12-07",
+      "subscribers": 22900,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -1656,8 +1656,8 @@
       "url": "https://t.me/KBAsia",
       "previewUrl": "https://t.me/s/KBAsia",
       "status": "active",
-      "subscribers": 930,
-      "lastPost": "2026-12-11",
+      "subscribers": 937,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1671,7 +1671,7 @@
       "previewUrl": "https://t.me/s/GamestockEasy",
       "status": "active",
       "subscribers": 3180,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1684,8 +1684,8 @@
       "url": "https://t.me/jk_bond",
       "previewUrl": "https://t.me/s/jk_bond",
       "status": "active",
-      "subscribers": 4280,
-      "lastPost": "2026-12-13",
+      "subscribers": 4300,
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -1699,7 +1699,7 @@
       "previewUrl": "https://t.me/s/wchun0222",
       "status": "active",
       "subscribers": 5600,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-14",
       "note": ""
     },
     {
@@ -1712,7 +1712,7 @@
       "url": "https://t.me/kb_EPC_MJ",
       "previewUrl": "https://t.me/s/kb_EPC_MJ",
       "status": "active",
-      "subscribers": 5550,
+      "subscribers": 5540,
       "lastPost": "2026-11-17",
       "note": ""
     },
@@ -1727,7 +1727,7 @@
       "previewUrl": "https://t.me/s/shinhanresearch",
       "status": "active",
       "subscribers": 21900,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1740,8 +1740,8 @@
       "url": "https://t.me/shStrategy",
       "previewUrl": "https://t.me/s/shStrategy",
       "status": "active",
-      "subscribers": 6070,
-      "lastPost": "2026-12-11",
+      "subscribers": 6090,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1755,7 +1755,7 @@
       "previewUrl": "https://t.me/s/shsmallcap",
       "status": "active",
       "subscribers": 5730,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1769,7 +1769,7 @@
       "previewUrl": "https://t.me/s/bio_shinhan",
       "status": "active",
       "subscribers": 21300,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1782,8 +1782,8 @@
       "url": "https://t.me/shinhanconsumer",
       "previewUrl": "https://t.me/s/shinhanconsumer",
       "status": "active",
-      "subscribers": 2000,
-      "lastPost": "2026-12-12",
+      "subscribers": 2009,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1796,8 +1796,8 @@
       "url": "https://t.me/shinhanfin",
       "previewUrl": "https://t.me/s/shinhanfin",
       "status": "active",
-      "subscribers": 2009,
-      "lastPost": "2026-10-29",
+      "subscribers": 1980,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -1810,8 +1810,8 @@
       "url": "https://t.me/shinhan_park",
       "previewUrl": "https://t.me/s/shinhan_park",
       "status": "active",
-      "subscribers": 987,
-      "lastPost": "2026-12-11",
+      "subscribers": 997,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1825,7 +1825,7 @@
       "previewUrl": "https://t.me/s/ShinhanUtilityNewEnergy",
       "status": "active",
       "subscribers": 5150,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1880,8 +1880,8 @@
       "url": "https://t.me/heeyeonlim",
       "previewUrl": "https://t.me/s/heeyeonlim",
       "status": "active",
-      "subscribers": 985,
-      "lastPost": "2026-12-12",
+      "subscribers": 1020,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -1894,7 +1894,7 @@
       "url": "https://t.me/seokokang",
       "previewUrl": "https://t.me/s/seokokang",
       "status": "active",
-      "subscribers": 5710,
+      "subscribers": 5690,
       "lastPost": "2026-11-21",
       "note": ""
     },
@@ -2076,8 +2076,8 @@
       "url": "https://t.me/dsrsc",
       "previewUrl": "https://t.me/s/dsrsc",
       "status": "active",
-      "subscribers": 2150,
-      "lastPost": "2026-12-11",
+      "subscribers": 2160,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2090,8 +2090,8 @@
       "url": "https://t.me/Daishinsmc",
       "previewUrl": "https://t.me/s/Daishinsmc",
       "status": "active",
-      "subscribers": 3660,
-      "lastPost": "2026-12-12",
+      "subscribers": 3650,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -2104,8 +2104,8 @@
       "url": "https://t.me/daishinstrategy",
       "previewUrl": "https://t.me/s/daishinstrategy",
       "status": "active",
-      "subscribers": 19400,
-      "lastPost": "2026-12-11",
+      "subscribers": 19300,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2118,8 +2118,8 @@
       "url": "https://t.me/hyungkeunryu",
       "previewUrl": "https://t.me/s/hyungkeunryu",
       "status": "active",
-      "subscribers": 9000,
-      "lastPost": "2026-12-10",
+      "subscribers": 8990,
+      "lastPost": "2026-12-18",
       "note": "삼성→대신 이직"
     },
     {
@@ -2132,8 +2132,8 @@
       "url": "https://t.me/akacommodity",
       "previewUrl": "https://t.me/s/akacommodity",
       "status": "active",
-      "subscribers": 5380,
-      "lastPost": "2026-12-13",
+      "subscribers": 5390,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2147,7 +2147,7 @@
       "previewUrl": "https://t.me/s/Holdings_ESG",
       "status": "active",
       "subscribers": 347,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2161,7 +2161,7 @@
       "previewUrl": "https://t.me/s/retail_analyst",
       "status": "active",
       "subscribers": 3330,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2188,7 +2188,7 @@
       "url": "https://t.me/jhtransport",
       "previewUrl": "https://t.me/s/jhtransport",
       "status": "dormant",
-      "subscribers": 443,
+      "subscribers": 444,
       "lastPost": "2025-03-27",
       "note": "후속 채널 ds_trans_holdings"
     },
@@ -2202,7 +2202,7 @@
       "url": "https://t.me/ds_fin_hj",
       "previewUrl": "https://t.me/s/ds_fin_hj",
       "status": "dormant",
-      "subscribers": 441,
+      "subscribers": 443,
       "lastPost": "2023-08-09",
       "note": ""
     },
@@ -2230,7 +2230,7 @@
       "url": "https://t.me/ds_trans_holdings",
       "previewUrl": "https://t.me/s/ds_trans_holdings",
       "status": "dormant",
-      "subscribers": 105,
+      "subscribers": 104,
       "lastPost": "2025-11-22",
       "note": "jhtransport 후속 채널"
     },
@@ -2245,7 +2245,7 @@
       "previewUrl": "https://t.me/s/sksresearch",
       "status": "active",
       "subscribers": 9740,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2258,8 +2258,8 @@
       "url": "https://t.me/SK_Research_Asset",
       "previewUrl": "https://t.me/s/SK_Research_Asset",
       "status": "active",
-      "subscribers": 5910,
-      "lastPost": "2026-12-11",
+      "subscribers": 5900,
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -2273,7 +2273,7 @@
       "previewUrl": "https://t.me/s/skitteam",
       "status": "active",
       "subscribers": 18200,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2287,7 +2287,7 @@
       "previewUrl": "https://t.me/s/sk_smallcap",
       "status": "active",
       "subscribers": 4740,
-      "lastPost": "2026-12-10",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2300,8 +2300,8 @@
       "url": "https://t.me/SKSCyclical",
       "previewUrl": "https://t.me/s/SKSCyclical",
       "status": "active",
-      "subscribers": 4670,
-      "lastPost": "2026-12-13",
+      "subscribers": 4660,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2314,7 +2314,7 @@
       "url": "https://t.me/myquantlab",
       "previewUrl": null,
       "status": "no_preview",
-      "subscribers": 69,
+      "subscribers": 70,
       "lastPost": null,
       "note": ""
     },
@@ -2329,7 +2329,7 @@
       "previewUrl": "https://t.me/s/hanwhastrategy",
       "status": "active",
       "subscribers": 11600,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2342,7 +2342,7 @@
       "url": "https://t.me/hanwhatech",
       "previewUrl": "https://t.me/s/hanwhatech",
       "status": "dormant",
-      "subscribers": 1770,
+      "subscribers": 1760,
       "lastPost": "2025-11-23",
       "note": ""
     },
@@ -2357,7 +2357,7 @@
       "previewUrl": "https://t.me/s/lim_econ",
       "status": "active",
       "subscribers": 14300,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2371,7 +2371,7 @@
       "previewUrl": "https://t.me/s/jinhyeoblee",
       "status": "active",
       "subscribers": 4290,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2384,8 +2384,8 @@
       "url": "https://t.me/dh_finance",
       "previewUrl": "https://t.me/s/dh_finance",
       "status": "active",
-      "subscribers": 4930,
-      "lastPost": "2026-12-10",
+      "subscribers": 4990,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2398,7 +2398,7 @@
       "url": "https://t.me/hanhwasmall",
       "previewUrl": "https://t.me/s/hanhwasmall",
       "status": "dormant",
-      "subscribers": 4870,
+      "subscribers": 4850,
       "lastPost": "2026-06-04",
       "note": ""
     },
@@ -2412,8 +2412,8 @@
       "url": "https://t.me/airswimmy",
       "previewUrl": "https://t.me/s/airswimmy",
       "status": "active",
-      "subscribers": 2880,
-      "lastPost": "2026-12-09",
+      "subscribers": 2890,
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -2427,7 +2427,7 @@
       "previewUrl": "https://t.me/s/hanwha_yujunghan",
       "status": "active",
       "subscribers": 1260,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2440,7 +2440,7 @@
       "url": "https://t.me/haribo_market",
       "previewUrl": "https://t.me/s/haribo_market",
       "status": "active",
-      "subscribers": 2,
+      "subscribers": 4,
       "lastPost": "2026-12-13",
       "note": ""
     },
@@ -2455,7 +2455,7 @@
       "previewUrl": "https://t.me/s/yieldnspread",
       "status": "active",
       "subscribers": 22100,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-19",
       "note": "채널명 YIELD & SPREAD, 구 hanwhafi 후속"
     },
     {
@@ -2469,7 +2469,7 @@
       "previewUrl": "https://t.me/s/StrategistHa",
       "status": "active",
       "subscribers": 1030,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -2482,8 +2482,8 @@
       "url": "https://t.me/hanwhaglobal_seungyun_shin",
       "previewUrl": "https://t.me/s/hanwhaglobal_seungyun_shin",
       "status": "active",
-      "subscribers": 107,
-      "lastPost": "2026-12-12",
+      "subscribers": 109,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2497,7 +2497,7 @@
       "previewUrl": "https://t.me/s/hanwhaauto",
       "status": "active",
       "subscribers": 97,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2511,7 +2511,7 @@
       "previewUrl": "https://t.me/s/hmsecresearch",
       "status": "active",
       "subscribers": 8830,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2525,7 +2525,7 @@
       "previewUrl": "https://t.me/s/hmsecstrat",
       "status": "active",
       "subscribers": 2550,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2539,7 +2539,7 @@
       "previewUrl": "https://t.me/s/hyundaiindustirial",
       "status": "active",
       "subscribers": 1890,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -2553,7 +2553,7 @@
       "previewUrl": "https://t.me/s/auto_call",
       "status": "active",
       "subscribers": 3050,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2567,7 +2567,7 @@
       "previewUrl": "https://t.me/s/IThardwareDisplay",
       "status": "active",
       "subscribers": 1290,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2580,8 +2580,8 @@
       "url": "https://t.me/ssi_game",
       "previewUrl": "https://t.me/s/ssi_game",
       "status": "active",
-      "subscribers": 3140,
-      "lastPost": "2026-12-11",
+      "subscribers": 3150,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2594,8 +2594,8 @@
       "url": "https://t.me/jskimstock",
       "previewUrl": "https://t.me/s/jskimstock",
       "status": "active",
-      "subscribers": 731,
-      "lastPost": "2026-12-13",
+      "subscribers": 740,
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -2609,7 +2609,7 @@
       "previewUrl": "https://t.me/s/credit_hwajin",
       "status": "active",
       "subscribers": 249,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2622,8 +2622,8 @@
       "url": "https://t.me/Jemini_macro",
       "previewUrl": "https://t.me/s/Jemini_macro",
       "status": "active",
-      "subscribers": 202,
-      "lastPost": "2026-12-12",
+      "subscribers": 205,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2651,7 +2651,7 @@
       "previewUrl": "https://t.me/s/yuantaresearch",
       "status": "active",
       "subscribers": 13100,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2664,8 +2664,8 @@
       "url": "https://t.me/tRadarnewsdesk",
       "previewUrl": "https://t.me/s/tRadarnewsdesk",
       "status": "active",
-      "subscribers": 9720,
-      "lastPost": "2026-12-11",
+      "subscribers": 9710,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2679,7 +2679,7 @@
       "previewUrl": "https://t.me/s/yuantais",
       "status": "active",
       "subscribers": 6820,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2693,7 +2693,7 @@
       "previewUrl": "https://t.me/s/YSK_China_sector",
       "status": "active",
       "subscribers": 213,
-      "lastPost": "2026-12-08",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2706,7 +2706,7 @@
       "url": "https://t.me/ConvictionCall",
       "previewUrl": "https://t.me/s/ConvictionCall",
       "status": "active",
-      "subscribers": 6730,
+      "subscribers": 6720,
       "lastPost": "2026-12-08",
       "note": "상상인→유안타 이직"
     },
@@ -2721,7 +2721,7 @@
       "previewUrl": "https://t.me/s/YSKoreaSemi",
       "status": "active",
       "subscribers": 3420,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": "구 YuantaTechKorea 삭제"
     },
     {
@@ -2735,7 +2735,7 @@
       "previewUrl": "https://t.me/s/anna7673",
       "status": "active",
       "subscribers": 10500,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2749,7 +2749,7 @@
       "previewUrl": "https://t.me/s/HJS_YSK",
       "status": "active",
       "subscribers": 4830,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2763,7 +2763,7 @@
       "previewUrl": "https://t.me/s/telco_lee",
       "status": "active",
       "subscribers": 1210,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2777,7 +2777,7 @@
       "previewUrl": "https://t.me/s/SmallCap",
       "status": "active",
       "subscribers": 22900,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2790,8 +2790,8 @@
       "url": "https://t.me/eugene2team",
       "previewUrl": "https://t.me/s/eugene2team",
       "status": "active",
-      "subscribers": 7210,
-      "lastPost": "2026-12-13",
+      "subscribers": 7260,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2805,7 +2805,7 @@
       "previewUrl": "https://t.me/s/eugenetmm",
       "status": "active",
       "subscribers": 3240,
-      "lastPost": "2026-12-10",
+      "lastPost": "2026-12-18",
       "note": "이재일·이현지·정의훈·이해니·이찬영·이다빈"
     },
     {
@@ -2819,7 +2819,7 @@
       "previewUrl": "https://t.me/s/huhjae",
       "status": "active",
       "subscribers": 13000,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2833,7 +2833,7 @@
       "previewUrl": "https://t.me/s/buykkang",
       "status": "active",
       "subscribers": 5580,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2846,8 +2846,8 @@
       "url": "https://t.me/hannylee93",
       "previewUrl": "https://t.me/s/hannylee93",
       "status": "active",
-      "subscribers": 2320,
-      "lastPost": "2026-12-04",
+      "subscribers": 2310,
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -2860,8 +2860,8 @@
       "url": "https://t.me/taehwan_ryu",
       "previewUrl": "https://t.me/s/taehwan_ryu",
       "status": "active",
-      "subscribers": 547,
-      "lastPost": "2026-12-13",
+      "subscribers": 555,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2874,8 +2874,8 @@
       "url": "https://t.me/greenlightBH",
       "previewUrl": "https://t.me/s/greenlightBH",
       "status": "active",
-      "subscribers": 2870,
-      "lastPost": "2026-12-12",
+      "subscribers": 2860,
+      "lastPost": "2026-12-18",
       "note": "채널명 한병화의 Green Light"
     },
     {
@@ -2888,7 +2888,7 @@
       "url": "https://t.me/ssayzzang",
       "previewUrl": "https://t.me/s/ssayzzang",
       "status": "active",
-      "subscribers": 1100,
+      "subscribers": 1110,
       "lastPost": "2026-12-09",
       "note": ""
     },
@@ -2902,7 +2902,7 @@
       "url": "https://t.me/eugene_tongsin",
       "previewUrl": "https://t.me/s/eugene_tongsin",
       "status": "active",
-      "subscribers": 183,
+      "subscribers": 181,
       "lastPost": "2026-11-19",
       "note": ""
     },
@@ -2930,8 +2930,8 @@
       "url": "https://t.me/lssec_official",
       "previewUrl": "https://t.me/s/lssec_official",
       "status": "active",
-      "subscribers": 498,
-      "lastPost": "2026-12-11",
+      "subscribers": 497,
+      "lastPost": "2026-12-18",
       "note": "2026-03 개설"
     },
     {
@@ -2944,8 +2944,8 @@
       "url": "https://t.me/lssec_macro",
       "previewUrl": "https://t.me/s/lssec_macro",
       "status": "active",
-      "subscribers": 5910,
-      "lastPost": "2026-12-11",
+      "subscribers": 5900,
+      "lastPost": "2026-12-18",
       "note": "2026-03 개설, 구 ebest_invest 삭제"
     },
     {
@@ -2959,7 +2959,7 @@
       "previewUrl": "https://t.me/s/globalequity1",
       "status": "active",
       "subscribers": 4470,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2972,8 +2972,8 @@
       "url": "https://t.me/thisisoritel",
       "previewUrl": "https://t.me/s/thisisoritel",
       "status": "active",
-      "subscribers": 5070,
-      "lastPost": "2026-12-13",
+      "subscribers": 5120,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -2986,8 +2986,8 @@
       "url": "https://t.me/rheejaekwang",
       "previewUrl": "https://t.me/s/rheejaekwang",
       "status": "active",
-      "subscribers": 2270,
-      "lastPost": "2026-12-13",
+      "subscribers": 2280,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3015,7 +3015,7 @@
       "previewUrl": "https://t.me/s/DBsecTech",
       "status": "active",
       "subscribers": 5220,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3029,7 +3029,7 @@
       "previewUrl": "https://t.me/s/steelhoesoo",
       "status": "active",
       "subscribers": 2370,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3043,7 +3043,7 @@
       "previewUrl": "https://t.me/s/crazyecon",
       "status": "active",
       "subscribers": 7550,
-      "lastPost": "2026-12-07",
+      "lastPost": "2026-12-16",
       "note": "DS→iM 이직"
     },
     {
@@ -3056,8 +3056,8 @@
       "url": "https://t.me/TechInventory",
       "previewUrl": "https://t.me/s/TechInventory",
       "status": "active",
-      "subscribers": 549,
-      "lastPost": "2026-11-30",
+      "subscribers": 555,
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -3070,8 +3070,8 @@
       "url": "https://t.me/INSIGHTVALUELEE",
       "previewUrl": "https://t.me/s/INSIGHTVALUELEE",
       "status": "active",
-      "subscribers": 2710,
-      "lastPost": "2026-12-13",
+      "subscribers": 2760,
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -3112,8 +3112,8 @@
       "url": "https://t.me/mnJeong_BIO",
       "previewUrl": "https://t.me/s/mnJeong_BIO",
       "status": "active",
-      "subscribers": 8000,
-      "lastPost": "2026-12-13",
+      "subscribers": 7950,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -3126,8 +3126,8 @@
       "url": "https://t.me/kthdefense",
       "previewUrl": "https://t.me/s/kthdefense",
       "status": "active",
-      "subscribers": 537,
-      "lastPost": "2026-12-12",
+      "subscribers": 534,
+      "lastPost": "2026-12-15",
       "note": "2026-11 웹 미리보기 비활성 전환"
     },
     {
@@ -3140,8 +3140,8 @@
       "url": "https://t.me/milperc",
       "previewUrl": "https://t.me/s/milperc",
       "status": "active",
-      "subscribers": 7840,
-      "lastPost": "2026-12-11",
+      "subscribers": 7830,
+      "lastPost": "2026-12-18",
       "note": "채널명 MillionPercent로 변경"
     },
     {
@@ -3154,8 +3154,8 @@
       "url": "https://t.me/jsheo",
       "previewUrl": "https://t.me/s/jsheo",
       "status": "active",
-      "subscribers": 5880,
-      "lastPost": "2026-12-12",
+      "subscribers": 5820,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -3164,12 +3164,12 @@
       "name": "허준서 (뉴스 스크랩)",
       "sector": "에너지/인프라",
       "username": "js_Enews",
-      "title": "[DS] 에너지/인프라 뉴스",
+      "title": "js_enews",
       "url": "https://t.me/js_Enews",
       "previewUrl": "https://t.me/s/js_Enews",
       "status": "active",
-      "subscribers": 392,
-      "lastPost": "2026-12-12",
+      "subscribers": 1,
+      "lastPost": "2026-12-15",
       "note": "허준서의 뉴스 스크랩 보조 채널"
     },
     {
@@ -3182,7 +3182,7 @@
       "url": "https://t.me/dsmigookjusik",
       "previewUrl": null,
       "status": "no_preview",
-      "subscribers": 269,
+      "subscribers": 270,
       "lastPost": null,
       "note": ""
     },
@@ -3196,8 +3196,8 @@
       "url": "https://t.me/daolresearch",
       "previewUrl": "https://t.me/s/daolresearch",
       "status": "active",
-      "subscribers": 4880,
-      "lastPost": "2026-12-13",
+      "subscribers": 4890,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3211,7 +3211,7 @@
       "previewUrl": "https://t.me/s/DaolMacro",
       "status": "active",
       "subscribers": 3280,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-18",
       "note": "조병현·박영찬·정현하·홍록은"
     },
     {
@@ -3225,7 +3225,7 @@
       "previewUrl": "https://t.me/s/HI_GS",
       "status": "active",
       "subscribers": 17000,
-      "lastPost": "2026-12-13",
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -3238,8 +3238,8 @@
       "url": "https://t.me/bottomupquantapproach",
       "previewUrl": "https://t.me/s/bottomupquantapproach",
       "status": "active",
-      "subscribers": 6070,
-      "lastPost": "2026-12-04",
+      "subscribers": 6080,
+      "lastPost": "2026-12-14",
       "note": ""
     },
     {
@@ -3253,7 +3253,7 @@
       "previewUrl": "https://t.me/s/toptownquant",
       "status": "active",
       "subscribers": 16400,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": "구 purequant 폐쇄"
     },
     {
@@ -3266,8 +3266,8 @@
       "url": "https://t.me/alexppark",
       "previewUrl": "https://t.me/s/alexppark",
       "status": "active",
-      "subscribers": 8690,
-      "lastPost": "2026-12-13",
+      "subscribers": 8700,
+      "lastPost": "2026-12-19",
       "note": ""
     },
     {
@@ -3281,7 +3281,7 @@
       "previewUrl": "https://t.me/s/auto_revolution",
       "status": "active",
       "subscribers": 5420,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": "초대링크 joinchat/AAAAAErAyqwwxHbZIw70YQ 와 동일 채널"
     },
     {
@@ -3290,12 +3290,12 @@
       "name": "임도영",
       "sector": "엔터",
       "username": "entdy",
-      "title": "다올 엔터 임도영",
+      "title": "다올 엔터/유통 임도영",
       "url": "https://t.me/entdy",
       "previewUrl": "https://t.me/s/entdy",
       "status": "active",
-      "subscribers": 403,
-      "lastPost": "2026-12-08",
+      "subscribers": 437,
+      "lastPost": "2026-12-15",
       "note": ""
     },
     {
@@ -3308,8 +3308,8 @@
       "url": "https://t.me/jiwonkimfin",
       "previewUrl": "https://t.me/s/jiwonkimfin",
       "status": "active",
-      "subscribers": 68,
-      "lastPost": "2026-12-11",
+      "subscribers": 75,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3336,8 +3336,8 @@
       "url": "https://t.me/jungwoojungwoo",
       "previewUrl": "https://t.me/s/jungwoojungwoo",
       "status": "active",
-      "subscribers": 607,
-      "lastPost": "2026-12-11",
+      "subscribers": 616,
+      "lastPost": "2026-12-16",
       "note": ""
     },
     {
@@ -3350,8 +3350,8 @@
       "url": "https://t.me/KyoboRSC",
       "previewUrl": "https://t.me/s/KyoboRSC",
       "status": "active",
-      "subscribers": 8360,
-      "lastPost": "2026-12-12",
+      "subscribers": 8370,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3365,7 +3365,7 @@
       "previewUrl": "https://t.me/s/kyobofnbcosmetic",
       "status": "active",
       "subscribers": 6080,
-      "lastPost": "2026-12-12",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3378,7 +3378,7 @@
       "url": "https://t.me/kyobobio",
       "previewUrl": "https://t.me/s/kyobobio",
       "status": "dormant",
-      "subscribers": 302,
+      "subscribers": 301,
       "lastPost": "2026-01-20",
       "note": ""
     },
@@ -3392,8 +3392,8 @@
       "url": "https://t.me/Ibks_innovation_research",
       "previewUrl": "https://t.me/s/Ibks_innovation_research",
       "status": "active",
-      "subscribers": 2870,
-      "lastPost": "2026-12-11",
+      "subscribers": 2890,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3407,7 +3407,7 @@
       "previewUrl": "https://t.me/s/IBKS_investment_research_dept",
       "status": "active",
       "subscribers": 1340,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3420,7 +3420,7 @@
       "url": "https://t.me/ibksglobal",
       "previewUrl": "https://t.me/s/ibksglobal",
       "status": "active",
-      "subscribers": 146,
+      "subscribers": 145,
       "lastPost": "2026-12-11",
       "note": ""
     },
@@ -3448,7 +3448,7 @@
       "url": "https://t.me/Quantsummit",
       "previewUrl": "https://t.me/s/Quantsummit",
       "status": "active",
-      "subscribers": 104,
+      "subscribers": 103,
       "lastPost": "2026-10-08",
       "note": ""
     },
@@ -3462,8 +3462,8 @@
       "url": "https://t.me/ssi_research",
       "previewUrl": "https://t.me/s/ssi_research",
       "status": "active",
-      "subscribers": 2950,
-      "lastPost": "2026-12-12",
+      "subscribers": 2960,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3476,8 +3476,8 @@
       "url": "https://t.me/ssi_macro",
       "previewUrl": "https://t.me/s/ssi_macro",
       "status": "active",
-      "subscribers": 766,
-      "lastPost": "2026-12-11",
+      "subscribers": 768,
+      "lastPost": "2026-12-18",
       "note": "신얼·김경태·최예찬·강혜성"
     },
     {
@@ -3490,8 +3490,8 @@
       "url": "https://t.me/PipeBeom",
       "previewUrl": "https://t.me/s/PipeBeom",
       "status": "active",
-      "subscribers": 2150,
-      "lastPost": "2026-12-12",
+      "subscribers": 2160,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3505,7 +3505,7 @@
       "previewUrl": "https://t.me/s/ssi_chem",
       "status": "active",
       "subscribers": 2560,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-17",
       "note": ""
     },
     {
@@ -3519,7 +3519,7 @@
       "previewUrl": "https://t.me/s/leadingR",
       "status": "active",
       "subscribers": 4550,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-14",
       "note": ""
     },
     {
@@ -3533,7 +3533,7 @@
       "previewUrl": "https://t.me/s/lovequant",
       "status": "active",
       "subscribers": 4570,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3546,8 +3546,8 @@
       "url": "https://t.me/hanyangresearch",
       "previewUrl": "https://t.me/s/hanyangresearch",
       "status": "active",
-      "subscribers": 2810,
-      "lastPost": "2026-12-11",
+      "subscribers": 2820,
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3561,7 +3561,7 @@
       "previewUrl": "https://t.me/s/bdragon0808",
       "status": "active",
       "subscribers": 13600,
-      "lastPost": "2026-12-11",
+      "lastPost": "2026-12-18",
       "note": ""
     },
     {
@@ -3589,7 +3589,7 @@
       "previewUrl": "https://t.me/s/sypark_strategy",
       "status": "active",
       "subscribers": 29000,
-      "lastPost": "2026-12-09",
+      "lastPost": "2026-12-17",
       "note": "구 strategy_views 중단(2025-07)"
     },
     {
@@ -3631,7 +3631,7 @@
       "previewUrl": "https://t.me/s/kirsofficial",
       "status": "active",
       "subscribers": 8189,
-      "lastPost": "2026-12-10",
+      "lastPost": "2026-12-18",
       "note": "증권사 아님(기관)"
     }
   ],
@@ -3657,6 +3657,7 @@
     "insidertracking": "언론·뉴스·속보 채널",
     "irgoirgo": "기업 IR 채널",
     "iuuuuu": "개인·커뮤니티 채널(증권사 소속 확인 안 됨)",
+    "jeilstock": "증권사 소속 확인 불가: 리포트 요약·시황 정보 채널",
     "kisgregkim": "한국투자증권 소속으로 보이나 영업 쪽 영문 채널이고 소속 표기가 없어 보류. 넣으려면 add",
     "marketfeed": "언론·뉴스·속보 채널",
     "olix_official": "기업 IR 채널",
